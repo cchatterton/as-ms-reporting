@@ -221,8 +221,11 @@ foreach ($months as $m => $d) {
 
 <?php
 
-$current_notes = get_post_meta($id, 'ms_current_month_notes', true);
-$current_summary = get_post_meta($id, 'ms_current_month_ai_summary', true);
+$uses_dated_notes = in_array(true, array_map(static function ($row) {
+    return isset($row['notes']);
+}, $data), true);
+$current_notes = $uses_dated_notes ? asms_month_to_date_notes($data, wp_date('Y-m-d')) : get_post_meta($id, 'ms_current_month_notes', true);
+$current_summary = $uses_dated_notes ? asms_live_month_summary($id, $current_notes) : get_post_meta($id, 'ms_current_month_ai_summary', true);
 
 $original_tcv = $plan * 12;
 
@@ -291,19 +294,19 @@ if ($remaining_balance < 0) {
 <div class="ms-summary-grid">
 
     <div class="">
-        <h2>AI Month Summary (From Notes)</h2>
+        <h2><?php echo $uses_dated_notes ? 'Month-to-Date Summary' : 'AI Month Summary (From Notes)'; ?></h2>
 
         <?php if ($current_summary): ?>
 
             <?php echo wpautop(esc_html($current_summary)); ?>
 
-        <?php elseif ($current_notes): ?>
+        <?php elseif ($current_notes && !$uses_dated_notes): ?>
 
             <?php echo wpautop(esc_html($current_notes)); ?>
 
         <?php else: ?>
 
-            <p class="ms-empty">No current month summary yet.</p>
+            <p class="ms-empty"><?php echo $current_notes ? 'The month-to-date summary is temporarily unavailable.' : 'No current month summary yet.'; ?></p>
 
         <?php endif; ?>
     </div>

@@ -3,7 +3,7 @@ Contributors: alphasys
 Tags: reporting, managed services, accounts, analytics, ai
 Requires at least: 7.0
 Tested up to: 7.0
-Stable tag: 1.4.16
+Stable tag: 1.5.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -12,7 +12,7 @@ Managed-services account reports, access controls, data imports, and optional AI
 
 == Description ==
 
-AS Managed Services Reporting provides account reports, related-user access controls, tab-separated data imports, and optional AI-assisted task classification and monthly summaries.
+AS Managed Services Reporting provides account reports, related-user access controls, Harvest CSV uploads, pasted data imports, and optional AI-assisted task classification and monthly summaries.
 
 The plugin supports native WordPress updates from its public GitHub releases.
 
@@ -25,7 +25,7 @@ The plugin supports native WordPress updates from its public GitHub releases.
 
 == External services ==
 
-This plugin sends managed-services task descriptions, staff roles, and monthly notes through the native WordPress AI Client when an authorised editor saves imported reporting data or notes. A configured rAIven provider is attempted first. The same request may then be sent to OpenAI if rAIven is unavailable, fails, or returns invalid classification data. Each connector manages its own credentials; this plugin does not access or store either provider API key. This data is used to classify work and create report summaries.
+This plugin sends new task descriptions and mapped staff roles through the native WordPress AI Client when an editor imports data. It sends dated month-to-date notes when an authorised viewer opens the report and a summary needs generating. Legacy manual notes may be sent when an editor saves them. A configured rAIven provider is attempted first. The same request may then be sent to OpenAI if rAIven is unavailable, fails, or returns invalid classification data. Each connector manages its own credentials. This data is used to classify work and create report summaries.
 
 rAIven (AlphaSys): https://raiven.alphasys.com/
 
@@ -38,6 +38,11 @@ OpenAI API terms: https://openai.com/policies/service-terms/
 OpenAI privacy policy: https://openai.com/policies/privacy-policy/
 
 == Changelog ==
+
+= 1.5.0 =
+
+* Upload raw Harvest CSV exports, retain dated notes and generate month-to-date summaries.
+* Import only new entries from overlapping exports and preserve legacy reporting data.
 
 = 1.4.16 =
 * Remove independent GitHub update checks and delegate updates to AlphaSys Update Controller. Keep Beta readiness and existing feature settings, package identity and domain restrictions.

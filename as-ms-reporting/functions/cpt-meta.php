@@ -24,11 +24,18 @@ add_action('init', function() {
 
 add_action('add_meta_boxes', function() {
     
-    add_meta_box('ms_csv_import', 'CSV Import (Paste)', function($p){
+    add_meta_box('ms_csv_import', 'CSV Import', function($p){
 
         $csv = get_post_meta($p->ID,'ms_csv_import',true);
 
-        echo '<textarea class="ms-meta-field" name="ms_csv_import">'
+        echo '<p><label for="asms-harvest-export">Harvest CSV export</label></p>'
+            . '<input type="file" id="asms-harvest-export" name="asms_harvest_export" accept=".csv,text/csv">'
+            . '<p class="description">Save the account to import the export. Only new entries are added. You can also paste data below.</p>';
+        $status = get_post_meta($p->ID, 'asms_import_status', true);
+        if ($status) {
+            echo '<p>' . esc_html($status) . '</p>';
+        }
+        echo '<textarea class="ms-meta-field" name="ms_csv_import" aria-label="Paste report data">'
             . esc_textarea($csv)
             . '</textarea>';
 
@@ -89,8 +96,10 @@ add_action('add_meta_boxes', function() {
                 . ' Save the account to retry.</p>';
         }
 
+        $report_json = get_post_meta($p->ID,'ms_report_data_json',true);
+        echo '<input type="hidden" name="asms_report_data_hash" value="' . esc_attr(hash('sha256', $report_json)) . '">';
         echo '<textarea class="ms-meta-field" name="ms_report_data_json">'
-            . esc_textarea(get_post_meta($p->ID,'ms_report_data_json',true))
+            . esc_textarea($report_json)
             . '</textarea>';
 
     }, 'ms_account');
@@ -255,6 +264,12 @@ add_meta_box('ms_variations', 'Variations (JSON)', function($p){
 // SAVE
 // ==========================
 
+add_action('post_edit_form_tag', function ($post) {
+    if ($post->post_type === 'ms_account') {
+        echo ' enctype="multipart/form-data"';
+    }
+});
+
 add_action('save_post', function($id){
 
     if (get_post_type($id) !== 'ms_account') return;
@@ -271,15 +286,27 @@ add_action('save_post', function($id){
 
     $textarea_fields = [
         'ms_role_map_json',
-        'ms_report_data_json',
         'ms_variations_json',
         'ms_current_month_notes',
         'ms_current_month_ai_summary',
     ];
 
+    $previous_notes = get_post_meta($id, 'ms_current_month_notes', true);
     foreach ( $textarea_fields as $key ) {
         if ( isset( $_POST[ $key ] ) ) {
             update_post_meta( $id, $key, sanitize_textarea_field( wp_unslash( $_POST[ $key ] ) ) );
+        }
+    }
+
+    if (isset($_POST['ms_report_data_json']) && is_string($_POST['ms_report_data_json'])) {
+        $submitted = wp_unslash($_POST['ms_report_data_json']);
+        $previous = get_post_meta($id, 'ms_report_data_json', true);
+        $hash = sanitize_text_field(wp_unslash($_POST['asms_report_data_hash'] ?? ''));
+        if ($hash === hash('sha256', $previous) && hash('sha256', str_replace("\r\n", "\n", $submitted)) !== hash('sha256', str_replace("\r\n", "\n", $previous))) {
+            $edited = json_decode($submitted, true);
+            if ($submitted === '' || is_array($edited)) {
+                update_post_meta($id, 'ms_report_data_json', wp_slash($submitted), $previous);
+            }
         }
     }
 
@@ -329,11 +356,12 @@ add_action('save_post', function($id){
         }
     }
     
-    if (!empty($_POST['ms_current_month_notes'])) {
+    if (!empty($_POST['ms_current_month_notes']) && empty($_FILES['asms_harvest_export']['name'])
+        && !in_array(true, array_map(static function ($row) { return isset($row['notes']); }, as_ms_get_report_data($id)), true)) {
 
         $notes = trim(sanitize_textarea_field(wp_unslash($_POST['ms_current_month_notes'])));
     
-        if ($notes !== '') {
+        if ($notes !== '' && ($notes !== $previous_notes || get_post_meta($id, 'ms_current_month_ai_summary', true) === '')) {
             $summary = as_ms_summarise_notes($notes);
     
             if ($summary !== '') {
@@ -348,11 +376,27 @@ add_action('save_post', function($id){
     // CSV IMPORT
     // ==========================
 
-    if (!empty($_POST['ms_csv_import'])) {
+    $csv = isset($_POST['ms_csv_import']) && is_string($_POST['ms_csv_import']) ? trim(wp_unslash($_POST['ms_csv_import'])) : '';
+    $file = $_FILES['asms_harvest_export'] ?? [];
+    if (!empty($file['name'])) {
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK
+            || !is_uploaded_file($file['tmp_name'])
+            || strtolower(pathinfo($file['name'], PATHINFO_EXTENSION)) !== 'csv'
+            || $file['size'] > 5 * MB_IN_BYTES) {
+            update_post_meta($id, 'asms_import_status', 'Choose a valid CSV export up to 5 MB and try again.');
+            return;
+        }
+        $csv = file_get_contents($file['tmp_name']);
+        if ($csv === false || trim($csv) === '') {
+            update_post_meta($id, 'asms_import_status', 'The uploaded CSV was empty or could not be read.');
+            return;
+        }
+    }
 
-        $csv = trim(sanitize_textarea_field(wp_unslash($_POST['ms_csv_import'])));
+    if ($csv !== '') {
 
-        update_post_meta($id, 'ms_csv_import', $csv);
+        update_post_meta($id, 'ms_csv_import', wp_slash($csv));
+        delete_post_meta($id, 'asms_import_status');
 
         $parsed = as_ms_parse_csv($csv, $id);
 
@@ -361,53 +405,58 @@ add_action('save_post', function($id){
             return;
         }
 
+        $previous = get_post_meta($id, 'ms_report_data_json', true);
+        $existing = json_decode($previous, true);
+        if ($previous !== '' && !is_array($existing)) {
+            update_post_meta($id, 'asms_import_status', 'The existing report data is invalid. Repair the Report Data JSON before retrying.');
+            return;
+        }
+        $existing = $existing ?: [];
+        [$matched, $delta] = asms_report_import_delta($existing, $parsed);
         $missing = [];
-
-foreach ($parsed as $r) {
-    if (empty($r['role']) && !empty($r['name'])) {
-        $missing[] = $r['name'];
-    }
-}
-
-$missing = array_values(array_unique($missing));
-
-if (!empty($missing)) {
-
-    $missing_json = [];
-
-    foreach ($missing as $name) {
-        $missing_json[$name] = 'Other';
-    }
-
-    update_post_meta(
-        $id,
-        'ms_missing_names',
-        wp_json_encode($missing_json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
-    );
-
-    return;
-}
-
-        delete_post_meta($id, 'ms_missing_names');
-
-        $parsed = as_ms_classify_data($parsed);
-
-        if (is_wp_error($parsed)) {
-            update_post_meta($id, 'ms_classification_error', $parsed->get_error_message());
+        foreach ($delta as $row) {
+            if (empty($row['role']) && !empty($row['name'])) {
+                $missing[$row['name']] = 'Other';
+            }
+        }
+        if ($missing) {
+            update_post_meta($id, 'ms_missing_names', wp_slash(wp_json_encode($missing, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)));
+            update_post_meta($id, 'asms_import_status', 'Add the missing names to the role map and save again to finish this import.');
             return;
         }
 
+        delete_post_meta($id, 'ms_missing_names');
+
+        $classified = as_ms_classify_data($delta);
+
+        if (is_wp_error($classified)) {
+            update_post_meta($id, 'ms_classification_error', $classified->get_error_message());
+            return;
+        }
+
+        $merged = array_merge($matched, $classified);
+        if ($merged !== $existing) {
+            $json = wp_json_encode($merged);
+            // An existing meta row allows conditional writes across simultaneous imports.
+            $saved = $json !== false && update_post_meta($id, 'ms_report_data_json', wp_slash($json), $previous);
+            if (!$saved) {
+                update_post_meta($id, 'asms_import_status', 'The report changed during import or could not be saved. Reload and retry the import.');
+                return;
+            }
+        }
         delete_post_meta($id, 'ms_classification_error');
-        asms_store_last_ai_request($id, 'Report classification');
-
-        $existing = json_decode(get_post_meta($id,'ms_report_data_json',true),true) ?: [];
-
-        $merged = as_ms_dedupe_rows($existing, $parsed);
-
-        update_post_meta($id,'ms_report_data_json', wp_json_encode($merged));
+        if ($classified) {
+            asms_store_last_ai_request($id, 'Report classification');
+        }
+        update_post_meta($id, 'asms_import_status', sprintf(
+            'Added %d entries. Matched %d already in this account.',
+            count($classified),
+            count($parsed) - count($classified)
+        ));
 
         delete_post_meta($id,'ms_csv_import');
         delete_post_meta($id,'ms_missing_names');
+        return;
     }
 
     // Repair rows previously saved without a valid category. This runs when an

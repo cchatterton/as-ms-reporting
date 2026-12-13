@@ -1,0 +1,54 @@
+<?php
+
+define('ABSPATH', __DIR__);
+function get_post_meta($id, $key, $single) {
+    return '{"Jane Doe":"TechOps/Dev"}';
+}
+function sanitize_textarea_field($value) {
+    return trim(strip_tags($value));
+}
+
+require __DIR__ . '/../as-ms-reporting/functions/ms-data-pipeline.php';
+
+function check_import($condition, $message) {
+    if (!$condition) {
+        throw new RuntimeException($message);
+    }
+}
+
+$paste = "Date\tFirst Name\tLast Name\tTask\tBillable Amount\n3/11/2026\tJane\tDoe\tSupport\t100";
+$legacy = as_ms_parse_csv($paste, 1);
+check_import(count($legacy) === 1 && $legacy[0]['date'] === '2026-11-03', 'Legacy paste parsing failed.');
+$legacy[0]['type'] = 'Break/Fix';
+
+$csv = "\xEF\xBB\xBF\"Date\",First Name,Last Name,Task,Billable Amount,Notes,Cost Amount\n"
+    . "2026-11-03,Jane,Doe,Support,100,\"First line\nSecond line\",99\n"
+    . "2026-11-03,Jane,Doe,Support,100,Another note,99\n"
+    . "2026-11-03,Jane,Doe,Support,100,Another note,99\n";
+$rows = as_ms_parse_csv($csv, 1);
+check_import(count($rows) === 3 && $rows[0]['notes'] === "First line\nSecond line", 'Quoted multiline CSV parsing failed.');
+check_import(!isset($rows[0]['cost amount']), 'Unexpected CSV columns were retained.');
+[$matched, $delta] = asms_report_import_delta($legacy, $rows);
+check_import(count($delta) === 2 && $matched[0]['type'] === 'Break/Fix' && isset($matched[0]['notes']), 'Legacy enrichment changed report totals or category.');
+$stored = array_merge($matched, $delta);
+[, $delta] = asms_report_import_delta($stored, array_reverse($rows));
+check_import($delta === [], 'Repeat upload added duplicates.');
+[, $delta] = asms_report_import_delta($stored, array_merge($rows, [$rows[0]]));
+check_import(count($delta) === 1, 'Overlapping upload did not preserve occurrence counts.');
+[, $delta] = asms_report_import_delta($stored, $legacy);
+check_import($delta === [], 'Legacy paste duplicated a raw CSV entry.');
+$mtd = asms_month_to_date_notes(array_merge($stored, [
+    ['date' => '2026-11-15', 'notes' => 'Future'],
+    ['date' => '2026-10-31', 'notes' => 'Prior month'],
+]), '2026-11-10');
+check_import(substr_count($mtd, 'Another note') === 1 && strpos($mtd, 'Future') === false && strpos($mtd, 'Prior month') === false, 'Month-to-date filtering failed.');
+check_import(asms_parse_report_date('2026-11-31') === '', 'Invalid dates must not roll into the next month.');
+
+if (isset($argv[1])) {
+    $sample = as_ms_parse_csv(file_get_contents($argv[1]), 1);
+    check_import(count($sample) === 28, 'Expected all 28 Harvest sample entries.');
+    [, $delta] = asms_report_import_delta($sample, array_reverse($sample));
+    check_import($delta === [], 'Re-importing the sample must add zero entries.');
+}
+
+echo "Harvest import checks passed.\n";

@@ -13,7 +13,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Restrict managed-services account pages to related users and administrators.
  */
 function asms_protect_account_single_page() {
-	if ( ! is_singular( 'ms_account' ) || current_user_can( 'edit_posts' ) ) {
+	if ( ! is_singular( 'ms_account' ) ) {
+		return;
+	}
+
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true );
+	}
+	nocache_headers();
+	if ( current_user_can( 'edit_posts' ) ) {
 		return;
 	}
 

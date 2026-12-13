@@ -2,7 +2,7 @@
 set -euo pipefail
 
 PLUGIN_SLUG="as-ms-reporting"
-EXPECTED_VERSION="1.4.14"
+EXPECTED_VERSION="1.5.0"
 REPOSITORY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PLUGIN_DIR="$REPOSITORY_DIR/$PLUGIN_SLUG"
 MAIN_FILE="$PLUGIN_DIR/$PLUGIN_SLUG.php"
@@ -12,7 +12,7 @@ grep -q "^ \* Version: $EXPECTED_VERSION$" "$MAIN_FILE"
 grep -q '^ \* Requires at least: 7.0$' "$MAIN_FILE"
 grep -q "define( 'ASMS_VERSION', '$EXPECTED_VERSION' );" "$MAIN_FILE"
 grep -q "^Stable tag: $EXPECTED_VERSION$" "$PLUGIN_DIR/readme.txt"
-grep -q '"version": "1.4.14"' "$REPOSITORY_DIR/update.json"
+grep -Fq "\"version\": \"$EXPECTED_VERSION\"" "$REPOSITORY_DIR/update.json"
 grep -q 'margin-block: 0 1rem !important;' "$PLUGIN_DIR/styles/as-ms-reporting.css"
 grep -q 'padding: 1rem;' "$PLUGIN_DIR/styles/as-ms-reporting.css"
 grep -q 'right: 0.875rem !important;' "$PLUGIN_DIR/styles/as-ms-reporting.css"
@@ -88,6 +88,7 @@ done < <(find "$PLUGIN_DIR" -type f -name '*.php' -print)
 
 php "$REPOSITORY_DIR/tests/portfolio-summary.php" >/dev/null
 php "$REPOSITORY_DIR/tests/ai-provider-routing.php" >/dev/null
+php "$REPOSITORY_DIR/tests/harvest-import.php" >/dev/null
 
 test -f "$PLUGIN_DIR/LICENSE"
 test -f "$PLUGIN_DIR/readme.txt"

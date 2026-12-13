@@ -1,10 +1,12 @@
 # AS Managed Services Reporting
 
 Author: AlphaSys  
-Version: 1.4.16<br>
+Version: 1.5.0<br>
 Status: Production
 
-AS Managed Services Reporting provides managed-services account reporting, related-user access controls, tab-separated data imports, and optional AI-assisted classification and summaries.
+AS Managed Services Reporting provides managed-services account reporting, related-user access controls, Harvest CSV uploads, pasted report data, and optional AI-assisted classification and summaries.
+
+For weekly reporting, choose the raw Harvest export in the account editor and save. New rows are classified and added. Overlapping entries are matched by occurrence count because the Harvest export has no timesheet entry ID. A changed row can appear as a new entry. The account report generates a summary from dated notes in the current WordPress calendar month and reuses it until the notes change.
 
 ## Installation
 

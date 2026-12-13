@@ -2,6 +2,12 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.5.0 - 2026-12-14
+
+- Upload raw Harvest CSV exports directly in the account editor while retaining the paste workflow.
+- Store notes with their entry dates and generate a cached month-to-date summary when the report opens.
+- Import only new entry occurrences from overlapping exports and attach dated notes to matching legacy rows.
+
 ## 1.4.16 - 2026-09-26
 
 - Align WordPress 7.0 / PHP 7.4 metadata, GPL/readme packaging and project-authored CSS units with current Codex standards.
