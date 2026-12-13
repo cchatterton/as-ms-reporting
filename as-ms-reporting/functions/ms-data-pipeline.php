@@ -710,8 +710,9 @@ function asms_month_to_date_notes($rows, $today) {
     $notes = [];
     foreach ($rows as $row) {
         $date = $row['date'] ?? '';
-        if ($date >= $start && $date <= $today && !empty($row['notes'])) {
-            $notes[$date][$row['notes']] = true;
+        $note = trim((string) ($row['notes'] ?? ''));
+        if ($date >= $start && $date <= $today && $note !== '') {
+            $notes[$date][$note] = true;
         }
     }
     ksort($notes);
@@ -724,21 +725,54 @@ function asms_month_to_date_notes($rows, $today) {
     return implode("\n\n", $lines);
 }
 
-function asms_live_month_summary($post_id, $notes) {
+function asms_live_month_summary($post_id, $notes, $completed_month = '', $generate = true) {
+    $meta_key = '_asms_summary_' . $completed_month;
+    if ($completed_month !== '') {
+        $saved = get_post_meta($post_id, $meta_key, true);
+        if (is_string($saved) && $saved !== '') {
+            return $saved;
+        }
+    }
     if ($notes === '') {
         return '';
     }
     $key = 'asms_mtd_' . $post_id . '_' . hash('sha256', $notes);
     $cached = get_transient($key);
     if (is_string($cached)) {
+        if ($completed_month !== '' && $cached !== '') {
+            add_post_meta($post_id, $meta_key, wp_slash($cached), true);
+        }
         return $cached;
+    }
+    if (!$generate) {
+        return '';
     }
     // Briefly reserve this input so nearby report views can share the result.
     set_transient($key, '', 5 * MINUTE_IN_SECONDS);
     $summary = as_ms_summarise_notes($notes);
     if ($summary !== '') {
         set_transient($key, $summary, 31 * DAY_IN_SECONDS);
-        asms_store_last_ai_request($post_id, 'Month-to-date summary');
+        if ($completed_month !== '') {
+            add_post_meta($post_id, $meta_key, wp_slash($summary), true);
+        }
+        asms_store_last_ai_request($post_id, $completed_month === '' ? 'Month-to-date summary' : 'Completed month summary');
     }
     return $summary;
+}
+
+function asms_last_month_summary($post_id, $rows, DateTimeImmutable $today) {
+    $last_day = $today->modify('first day of this month')->modify('-1 day');
+    return asms_live_month_summary(
+        $post_id,
+        asms_month_to_date_notes($rows, $last_day->format('Y-m-d')),
+        $last_day->format('Y-m')
+    );
+}
+
+/** Use the same 12-month window in the report and its editor. */
+function asms_report_start_month($rows, DateTimeImmutable $today) {
+    $dates = array_filter(array_column($rows, 'date'), static function ($date) {
+        return is_string($date) && asms_parse_report_date($date) === $date;
+    });
+    return $dates ? $today->modify(substr(min($dates), 0, 7) . '-01') : $today->modify('first day of this month');
 }

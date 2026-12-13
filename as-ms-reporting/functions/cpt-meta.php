@@ -22,6 +22,58 @@ add_action('init', function() {
 // META BOXES
 // ==========================
 
+function asms_render_monthly_summary_tabs($post) {
+    $rows = as_ms_get_report_data($post->ID);
+    $today = current_datetime();
+    $month = asms_report_start_month($rows, $today);
+    $current = $today->format('Y-m');
+    $previous = $today->modify('first day of this month')->modify('-1 month')->format('Y-m');
+    $previous_summary = asms_last_month_summary($post->ID, $rows, $today);
+    $summaries = [];
+
+    for ($index = 0; $index < 12; $index++) {
+        $key = $month->format('Y-m');
+        $summary = '';
+        if ($key < $current) {
+            $summary = $key === $previous ? $previous_summary : get_post_meta($post->ID, '_asms_summary_' . $key, true);
+        } elseif ($key === $current) {
+            $notes = asms_month_to_date_notes($rows, $today->format('Y-m-d'));
+            if ($notes !== '') {
+                $summary = asms_live_month_summary($post->ID, $notes, '', false);
+            }
+        }
+        $summaries[$key] = [
+            'label' => wp_date('M Y', $month->getTimestamp()),
+            'summary' => $summary,
+        ];
+        $month = $month->modify('+1 month');
+    }
+
+    $selected = isset($summaries[$current]) && $summaries[$current]['summary'] !== '' ? $current : $previous;
+    if (!isset($summaries[$selected])) {
+        $selected = isset($summaries[$current]) ? $current : array_key_first($summaries);
+    }
+    echo '<div class="asms-monthly-summaries" data-selected="' . esc_attr($selected) . '">';
+    echo '<div class="asms-summary-tabs" aria-label="Report months" hidden>';
+    foreach ($summaries as $key => $item) {
+        echo '<button type="button" class="button" id="asms-tab-' . esc_attr($key)
+            . '" aria-controls="asms-panel-' . esc_attr($key) . '">' . esc_html($item['label']) . '</button>';
+    }
+    echo '</div>';
+    foreach ($summaries as $key => $item) {
+        echo '<section id="asms-panel-' . esc_attr($key) . '" aria-labelledby="asms-tab-' . esc_attr($key) . '">';
+        echo '<h3>' . esc_html($item['label']) . '</h3>';
+        echo $item['summary'] !== '' ? wpautop(esc_html($item['summary'])) : '<p>No summary for this month.</p>';
+        echo '</section>';
+    }
+    echo '</div>';
+
+    $legacy = get_post_meta($post->ID, 'ms_current_month_ai_summary', true);
+    echo '<details><summary>Legacy manual summary</summary>'
+        . '<textarea class="ms-meta-field" name="ms_current_month_ai_summary" aria-label="Legacy manual summary">'
+        . esc_textarea($legacy) . '</textarea></details>';
+}
+
 add_action('add_meta_boxes', function() {
     
     add_meta_box('ms_csv_import', 'CSV Import', function($p){
@@ -75,15 +127,7 @@ add_action('add_meta_boxes', function() {
     }, 'ms_account');
     
     
-    add_meta_box('ms_current_month_ai_summary', 'This Month AI Summary', function($p){
-    
-        $summary = get_post_meta($p->ID,'ms_current_month_ai_summary',true);
-    
-        echo '<textarea class="ms-meta-field" name="ms_current_month_ai_summary">'
-            . esc_textarea($summary)
-            . '</textarea>';
-    
-    }, 'ms_account');
+    add_meta_box('ms_current_month_ai_summary', 'Monthly AI Summaries', 'asms_render_monthly_summary_tabs', 'ms_account');
 
 
     add_meta_box('ms_report_data', 'Report Data (JSON)', function($p){

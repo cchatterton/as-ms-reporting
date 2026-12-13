@@ -2,6 +2,12 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.5.1 - 2026-12-14
+
+- Show the previous month's summary when the current month has no dated notes.
+- Save the previous month's summary on the account and reuse it on later loads.
+- Show the report's 12 months in the account editor with legacy manual summary editing retained.
+
 ## 1.5.0 - 2026-12-14
 
 - Upload raw Harvest CSV exports directly in the account editor while retaining the paste workflow.

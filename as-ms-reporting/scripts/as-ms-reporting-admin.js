@@ -1,6 +1,40 @@
 (function () {
     'use strict';
 
+    const summaries = document.querySelector('.asms-monthly-summaries');
+    if (summaries) {
+        const tablist = summaries.querySelector('.asms-summary-tabs');
+        const tabs = Array.from(tablist.querySelectorAll('button'));
+
+        function selectTab(selected) {
+            tabs.forEach(function (tab) {
+                const active = tab === selected;
+                tab.setAttribute('aria-selected', String(active));
+                tab.tabIndex = active ? 0 : -1;
+                document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+            });
+        }
+
+        tablist.setAttribute('role', 'tablist');
+        tabs.forEach(function (tab, index) {
+            tab.setAttribute('role', 'tab');
+            document.getElementById(tab.getAttribute('aria-controls')).setAttribute('role', 'tabpanel');
+            tab.addEventListener('click', function () { selectTab(tab); });
+            tab.addEventListener('keydown', function (event) {
+                const targets = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 };
+                if (!Object.prototype.hasOwnProperty.call(targets, event.key)) {
+                    return;
+                }
+                event.preventDefault();
+                const target = tabs[(targets[event.key] + tabs.length) % tabs.length];
+                selectTab(target);
+                target.focus();
+            });
+        });
+        selectTab(document.getElementById('asms-tab-' + summaries.dataset.selected));
+        tablist.hidden = false;
+    }
+
     const box = document.getElementById('ms_related_users');
 
     if (!box || box.dataset.repeaterReady) {

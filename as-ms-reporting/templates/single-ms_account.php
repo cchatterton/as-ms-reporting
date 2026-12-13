@@ -51,16 +51,8 @@ for ($i = 1; $i <= 3; $i++) {
 $months = [];
 $labels = [];
 
-// get all dates from report data
-$all_dates = array_column($data, 'date');
-
-// fallback if no data
-if (empty($all_dates)) {
-    $start = new DateTime('first day of this month');
-} else {
-    sort($all_dates);
-    $start = new DateTime(date('Y-m-01', strtotime($all_dates[0])));
-}
+$today = current_datetime();
+$start = asms_report_start_month($data, $today);
 
 // build 12 sequential months from oldest data
 for ($i = 0; $i < 12; $i++) {
@@ -78,7 +70,7 @@ for ($i = 0; $i < 12; $i++) {
         'topup'  => 0
     ];
 
-    $start->modify('+1 month');
+    $start = $start->modify('+1 month');
 }
 
 
@@ -224,8 +216,13 @@ foreach ($months as $m => $d) {
 $uses_dated_notes = in_array(true, array_map(static function ($row) {
     return isset($row['notes']);
 }, $data), true);
-$current_notes = $uses_dated_notes ? asms_month_to_date_notes($data, wp_date('Y-m-d')) : get_post_meta($id, 'ms_current_month_notes', true);
-$current_summary = $uses_dated_notes ? asms_live_month_summary($id, $current_notes) : get_post_meta($id, 'ms_current_month_ai_summary', true);
+$current_notes = $uses_dated_notes ? asms_month_to_date_notes($data, $today->format('Y-m-d')) : get_post_meta($id, 'ms_current_month_notes', true);
+$previous_month = $today->modify('first day of this month')->modify('-1 month');
+$previous_summary = asms_last_month_summary($id, $data, $today);
+$show_previous = $uses_dated_notes && $current_notes === '' && $previous_summary !== '';
+$current_summary = $uses_dated_notes
+    ? ($show_previous ? $previous_summary : asms_live_month_summary($id, $current_notes))
+    : get_post_meta($id, 'ms_current_month_ai_summary', true);
 
 $original_tcv = $plan * 12;
 
@@ -294,7 +291,7 @@ if ($remaining_balance < 0) {
 <div class="ms-summary-grid">
 
     <div class="">
-        <h2><?php echo $uses_dated_notes ? 'Month-to-Date Summary' : 'AI Month Summary (From Notes)'; ?></h2>
+        <h2><?php echo esc_html($show_previous ? wp_date('F Y', $previous_month->getTimestamp()) . ' Summary' : ($uses_dated_notes ? 'Month-to-Date Summary' : 'AI Month Summary (From Notes)')); ?></h2>
 
         <?php if ($current_summary): ?>
 

@@ -239,4 +239,27 @@ asms_test_assert(
     'The selected rAIven model should be identified in the usage panel.'
 );
 
-echo "AI provider routing tests passed.\n";
+define('MINUTE_IN_SECONDS', 60);
+define('DAY_IN_SECONDS', 86400);
+function get_transient($key) { return $GLOBALS['asms_test_transients'][$key] ?? false; }
+function set_transient($key, $value, $duration) { $GLOBALS['asms_test_transients'][$key] = $value; }
+function get_post_meta($id, $key, $single) { return $GLOBALS['asms_test_post_meta'][$id][$key] ?? ''; }
+function wp_slash($value) { return addslashes($value); }
+function add_post_meta($id, $key, $value, $unique) {
+    if (!isset($GLOBALS['asms_test_post_meta'][$id][$key])) {
+        $GLOBALS['asms_test_post_meta'][$id][$key] = stripslashes($value);
+    }
+}
+asms_test_reset(['raiven' => "November's saved summary"]);
+$today = new DateTimeImmutable('2026-12-14', new DateTimeZone('Australia/Sydney'));
+$rows = [['date' => '2026-11-24', 'notes' => 'November work'], ['date' => '2026-12-05', 'notes' => 'December work']];
+asms_test_assert('2026-11' === asms_report_start_month($rows, $today)->format('Y-m'), 'The editor and report start at the first imported month.');
+asms_test_assert("November's saved summary" === asms_last_month_summary(42, $rows, $today), 'Last month is generated if missing.');
+asms_test_assert("November's saved summary" === get_post_meta(42, '_asms_summary_2026-11', true), 'The completed-month summary is stored on the account.');
+$GLOBALS['asms_test_transients'] = [];
+asms_test_assert("November's saved summary" === asms_last_month_summary(42, [], $today), 'Saved summaries survive transient expiry.');
+asms_test_assert(1 === count($asms_test_attempts), 'The saved summary does not trigger another AI call.');
+asms_test_assert('' === asms_last_month_summary(43, array_slice($rows, 1), $today), 'A month with no notes does not generate a summary.');
+asms_test_assert(1 === count($asms_test_attempts), 'No AI call is made without notes.');
+
+echo "AI provider routing and monthly summary tests passed.\n";

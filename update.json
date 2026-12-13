@@ -1,4 +1,4 @@
 {
-  "version": "1.5.0",
-  "body": "Adds direct Harvest CSV uploads, dated month-to-date AI summaries, and duplicate protection for overlapping exports."
+  "version": "1.5.1",
+  "body": "Adds 12 monthly summary tabs, saves the previous month’s summary, and shows it when the current month has no notes."
 }
