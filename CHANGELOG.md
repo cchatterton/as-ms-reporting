@@ -2,6 +2,12 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.5.3 - 2026-12-14
+
+- Align People and Roles fields and simplify row actions on desktop and narrow screens.
+- Replace the Variations JSON field with editable date and amount rows.
+- Remove the standalone This Month Notes editor box while preserving saved manual notes for legacy reports.
+
 ## 1.5.2 - 2026-12-14
 
 - Replace the JSON role map and missing-names box with editable people rows and role picklists.

@@ -83,14 +83,16 @@ function asms_render_role_row($name, $role, $needs_review = false) {
     if ($role !== '' && !in_array($role, $roles, true)) {
         $roles[] = $role;
     }
-    echo '<div class="asms-role-row"><label>Name <input type="text" name="asms_role_name[]" value="' . esc_attr($name) . '"></label>';
-    echo '<label>Role <select name="asms_role_value[]">';
+    echo '<div class="asms-role-row' . ($needs_review ? ' asms-role-row--review' : '') . '">'
+        . '<label><span>Name</span><input type="text" name="asms_role_name[]" value="' . esc_attr($name) . '"></label>';
+    echo '<label><span>Role</span><select name="asms_role_value[]">';
     foreach ($roles as $option) {
         echo '<option value="' . esc_attr($option) . '"' . selected($option, $role, false) . '>' . esc_html($option) . '</option>';
     }
-    echo '</select></label><button type="button" class="button asms-remove-role">Remove</button>';
+    echo '</select></label><button type="button" class="button-link-delete asms-remove-role" aria-label="'
+        . esc_attr($name !== '' ? 'Remove ' . $name : 'Remove person') . '">Remove</button>';
     if ($needs_review) {
-        echo '<span>New from import · review role</span>';
+        echo '<span class="asms-role-review">New from import · review role</span>';
     }
     echo '</div>';
 }
@@ -110,6 +112,33 @@ function asms_role_map_from_rows($names, $roles, $existing) {
         }
     }
     return array_column($map, 1, 0);
+}
+
+function asms_render_variation_row($date = '', $amount = '') {
+    echo '<div class="asms-role-row"><label><span>Date</span>'
+        . '<input type="date" name="asms_variation_date[]" value="' . esc_attr($date) . '"></label>'
+        . '<label><span>Amount</span><input type="number" step="any" name="asms_variation_amount[]" value="'
+        . esc_attr($amount) . '"></label>'
+        . '<button type="button" class="button-link-delete asms-remove-role" aria-label="Remove variation">Remove</button></div>';
+}
+
+function asms_variations_from_rows($dates, $amounts) {
+    if (!is_array($dates) || !is_array($amounts) || array_keys($dates) !== array_keys($amounts)) {
+        return null;
+    }
+    $rows = [];
+    foreach ($dates as $index => $date) {
+        $amount = $amounts[$index];
+        if ($date === '' && $amount === '') {
+            continue;
+        }
+        if (!is_string($date) || $date === '' || asms_parse_report_date($date) !== $date
+            || !is_string($amount) || !is_numeric($amount) || !is_finite((float) $amount)) {
+            return null;
+        }
+        $rows[] = ['date' => $date, 'amount' => (float) $amount];
+    }
+    return $rows;
 }
 
 add_action('add_meta_boxes', function() {
@@ -141,7 +170,7 @@ add_action('add_meta_boxes', function() {
         if ($missing) {
             echo '<div class="notice notice-warning inline"><p>Import paused. Review the new people below. Leave a person as Other if that is their role. Save to retry the retained upload, or choose the CSV again and save.</p></div>';
         }
-        echo '<div class="asms-role-map"><div class="asms-role-rows">';
+        echo '<div class="asms-role-map"><div class="asms-role-headings" aria-hidden="true"><span>Name</span><span>Role</span></div><div class="asms-role-rows">';
         foreach ($map + $missing as $name => $role) {
             if (is_string($role)) {
                 asms_render_role_row((string) $name, $role ?: 'Other', isset($missing[$name]));
@@ -149,21 +178,10 @@ add_action('add_meta_boxes', function() {
         }
         echo '</div><template class="asms-role-template">';
         asms_render_role_row('', 'Other');
-        echo '</template><button type="button" class="button asms-add-role">Add person</button>'
+        echo '</template><div class="asms-role-actions"><button type="button" class="button asms-add-role">Add person</button></div>'
             . '<input type="hidden" name="asms_role_map_complete" value="1"></div>';
 
     }, 'ms_account');
-    
-    add_meta_box('ms_current_month_notes', 'This Month Notes', function($p){
-
-        $notes = get_post_meta($p->ID,'ms_current_month_notes',true);
-    
-        echo '<textarea class="ms-meta-field" name="ms_current_month_notes">'
-            . esc_textarea($notes)
-            . '</textarea>';
-    
-    }, 'ms_account');
-    
     
     add_meta_box('ms_current_month_ai_summary', 'Monthly AI Summaries', 'asms_render_monthly_summary_tabs', 'ms_account');
 
@@ -187,21 +205,36 @@ add_action('add_meta_boxes', function() {
     }, 'ms_account');
 
 
-add_meta_box('ms_variations', 'Variations (JSON)', function($p){
-    
-        $variations = get_post_meta($p->ID, 'ms_variations_json', true);
-    
-        if ($variations === '') {
-            $variations = '[ 
-      { "date": "2026-01-01", "amount": 0}, 
-      { "date": "2026-02-01", "amount": 0} 
-]';
+    add_meta_box('ms_variations', 'Variations', function($p){
+        $raw = get_post_meta($p->ID, 'ms_variations_json', true);
+        $variations = $raw === '' ? [] : json_decode($raw, true);
+        $dates = $amounts = [];
+        $editable = is_array($variations);
+        foreach ($editable ? $variations : [] as $row) {
+            if (!is_array($row) || !is_string($row['date'] ?? null) || !is_numeric($row['amount'] ?? null)) {
+                $editable = false;
+                break;
+            }
+            $dates[] = asms_parse_report_date($row['date']);
+            $amounts[] = (string) $row['amount'];
         }
-    
-        echo '<textarea class="ms-meta-field" name="ms_variations_json">'
-            . esc_textarea($variations)
-            . '</textarea>';
-    
+        if (!$editable || asms_variations_from_rows($dates, $amounts) === null) {
+            echo '<p>Review the existing variation data before using the row editor.</p>'
+                . '<textarea class="ms-meta-field" name="ms_variations_json" aria-label="Legacy variations">'
+                . esc_textarea($raw) . '</textarea>';
+            return;
+        }
+        if (get_post_meta($p->ID, 'asms_variations_error', true)) {
+            echo '<div class="notice notice-error inline"><p>Variations were kept unchanged. Enter a valid date and amount for each row and save again.</p></div>';
+        }
+        echo '<div class="asms-role-map"><div class="asms-role-headings" aria-hidden="true"><span>Date</span><span>Amount</span></div><div class="asms-role-rows">';
+        foreach ($dates as $index => $date) {
+            asms_render_variation_row($date, $amounts[$index]);
+        }
+        echo '</div><template class="asms-role-template">';
+        asms_render_variation_row();
+        echo '</template><div class="asms-role-actions"><button type="button" class="button asms-add-role">Add variation</button></div>'
+            . '<input type="hidden" name="asms_variations_complete" value="1"></div>';
     }, 'ms_account');
 
 
@@ -376,6 +409,18 @@ add_action('save_post', function($id){
     foreach ( $textarea_fields as $key ) {
         if ( isset( $_POST[ $key ] ) ) {
             update_post_meta( $id, $key, sanitize_textarea_field( wp_unslash( $_POST[ $key ] ) ) );
+        }
+    }
+    if (isset($_POST['asms_variations_complete'])) {
+        $variations = asms_variations_from_rows(
+            wp_unslash($_POST['asms_variation_date'] ?? []),
+            wp_unslash($_POST['asms_variation_amount'] ?? [])
+        );
+        if ($variations === null) {
+            update_post_meta($id, 'asms_variations_error', true);
+        } else {
+            update_post_meta($id, 'ms_variations_json', wp_slash(wp_json_encode($variations)));
+            delete_post_meta($id, 'asms_variations_error');
         }
     }
     if (isset($_POST['asms_role_map_complete'])) {

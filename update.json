@@ -1,4 +1,4 @@
 {
-  "version": "1.5.2",
-  "body": "Adds a people and roles repeater, with role review for new people before retrying a CSV import."
+  "version": "1.5.3",
+  "body": "Tidies People and Roles, adds editable variation rows, and removes the standalone manual notes box."
 }

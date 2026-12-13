@@ -27,6 +27,12 @@ $map = asms_role_map_from_rows(
 check_import($map === ['jane doe' => 'Director', 'New Person' => 'Other', 'Legacy Person' => 'Historic Role'], 'Role repeater did not preserve valid choices and legacy roles.');
 
 $paste = "Date\tFirst Name\tLast Name\tTask\tBillable Amount\n3/11/2026\tJane\tDoe\tSupport\t100";
+check_import(asms_variations_from_rows(['2026-11-03', '2026-11-03', ''], ['0', '-25.50', '']) === [
+    ['date' => '2026-11-03', 'amount' => 0.0],
+    ['date' => '2026-11-03', 'amount' => -25.5],
+], 'The variation editor must preserve zero, signed decimals and same-day entries.');
+check_import(asms_variations_from_rows(['2026-11-31'], ['20']) === null, 'Invalid variations must not replace stored data.');
+check_import(asms_variations_from_rows([], []) === [], 'Removing all variations must save an empty list.');
 $legacy = as_ms_parse_csv($paste, 1);
 check_import(count($legacy) === 1 && $legacy[0]['date'] === '2026-11-03', 'Legacy paste parsing failed.');
 $legacy[0]['type'] = 'Break/Fix';

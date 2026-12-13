@@ -35,8 +35,7 @@
         tablist.hidden = false;
     }
 
-    const roleMap = document.querySelector('.asms-role-map');
-    if (roleMap) {
+    document.querySelectorAll('.asms-role-map').forEach(function (roleMap) {
         const roleRows = roleMap.querySelector('.asms-role-rows');
         const rowTemplate = roleMap.querySelector('.asms-role-template');
         const addPerson = roleMap.querySelector('.asms-add-role');
@@ -55,7 +54,7 @@
                 (next ? next.querySelector('input') : addPerson).focus();
             }
         });
-    }
+    });
 
     const box = document.getElementById('ms_related_users');
 
