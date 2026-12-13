@@ -186,8 +186,12 @@ add_action('add_meta_boxes', function() {
     add_meta_box('ms_current_month_ai_summary', 'Monthly AI Summaries', 'asms_render_monthly_summary_tabs', 'ms_account');
 
 
-    add_meta_box('ms_report_data', 'Report Data (JSON)', function($p){
+    add_meta_box('ms_report_data', 'Report Entries', function($p){
 
+        if ($p->post_status === 'auto-draft') {
+            echo '<p>Save the account before reviewing imported entries.</p>';
+            return;
+        }
         $classification_error = get_post_meta($p->ID, 'ms_classification_error', true);
 
         if ($classification_error) {
@@ -196,11 +200,52 @@ add_action('add_meta_boxes', function() {
                 . ' Save the account to retry.</p>';
         }
 
-        $report_json = get_post_meta($p->ID,'ms_report_data_json',true);
-        echo '<input type="hidden" name="asms_report_data_hash" value="' . esc_attr(hash('sha256', $report_json)) . '">';
-        echo '<textarea class="ms-meta-field" name="ms_report_data_json">'
-            . esc_textarea($report_json)
-            . '</textarea>';
+        if (!asms_migrate_report_entries($p->ID)) {
+            echo '<div class="notice notice-error inline"><p>The report entries could not be migrated. The original report data is still available and the import can be retried after the issue is resolved.</p></div>';
+            return;
+        }
+        $month = isset($_GET['asms_entry_month']) && is_string($_GET['asms_entry_month'])
+            ? sanitize_text_field(wp_unslash($_GET['asms_entry_month'])) : '';
+        if ($month !== '' && asms_parse_report_date($month . '-01') !== $month . '-01') {
+            $month = '';
+        }
+        $page = isset($_GET['asms_entry_page']) && is_scalar($_GET['asms_entry_page'])
+            ? min(1000000, max(1, absint($_GET['asms_entry_page']))) : 1;
+        $base = get_edit_post_link($p->ID, 'raw');
+        $month_start = $month === '' ? '' : $month . '-01';
+        $month_end = $month === '' ? '' : (new DateTimeImmutable($month_start))->format('Y-m-t');
+        $rows = asms_read_entry_rows($p->ID, $month_start, $month_end, 26, ($page - 1) * 25);
+        echo '<p><a href="' . esc_url($base . '#ms_report_data') . '">All dates</a>';
+        foreach (asms_report_entry_months($p->ID) as $available) {
+            $url = add_query_arg('asms_entry_month', $available, $base) . '#ms_report_data';
+            echo ' · <a href="' . esc_url($url) . '"' . ($month === $available ? ' aria-current="true"' : '') . '>'
+                . esc_html($available) . '</a>';
+        }
+        echo '</p>';
+        if (!$rows) {
+            echo $rows === null ? '<p>Report entries could not be loaded.</p>' : '<p>No entries for these dates.</p>';
+        } else {
+            echo '<div class="asms-report-entry-list"><table class="widefat striped"><thead><tr>';
+            foreach (['Date', 'Person', 'Task', 'Category', 'Amount'] as $heading) {
+                echo '<th scope="col">' . esc_html($heading) . '</th>';
+            }
+            echo '</tr></thead><tbody>';
+            foreach (array_slice($rows, 0, 25) as $row) {
+                echo '<tr>';
+                foreach ([$row['date'], $row['name'] ?? '', $row['title'] ?? '', $row['type'] ?? '', number_format_i18n($row['amount'], 2)] as $cell) {
+                    echo '<td>' . esc_html($cell) . '</td>';
+                }
+                echo '</tr>';
+            }
+            echo '</tbody></table></div>';
+        }
+        $page_url = $month === '' ? $base : add_query_arg('asms_entry_month', $month, $base);
+        if ($page > 1) {
+            echo '<p><a href="' . esc_url(add_query_arg('asms_entry_page', $page - 1, $page_url) . '#ms_report_data') . '">Previous entries</a></p>';
+        }
+        if (count($rows ?? []) > 25) {
+            echo '<p><a href="' . esc_url(add_query_arg('asms_entry_page', $page + 1, $page_url) . '#ms_report_data') . '">Next entries</a></p>';
+        }
 
     }, 'ms_account');
 
@@ -437,17 +482,6 @@ add_action('save_post', function($id){
         }
     }
 
-    if (isset($_POST['ms_report_data_json']) && is_string($_POST['ms_report_data_json'])) {
-        $submitted = wp_unslash($_POST['ms_report_data_json']);
-        $previous = get_post_meta($id, 'ms_report_data_json', true);
-        $hash = sanitize_text_field(wp_unslash($_POST['asms_report_data_hash'] ?? ''));
-        if ($hash === hash('sha256', $previous) && hash('sha256', str_replace("\r\n", "\n", $submitted)) !== hash('sha256', str_replace("\r\n", "\n", $previous))) {
-            $edited = json_decode($submitted, true);
-            if ($submitted === '' || is_array($edited)) {
-                update_post_meta($id, 'ms_report_data_json', wp_slash($submitted), $previous);
-            }
-        }
-    }
 
     if ( isset( $_POST['ms_access_users'] ) ) {
         update_post_meta( $id, 'ms_access_users', sanitize_text_field( wp_unslash( $_POST['ms_access_users'] ) ) );
@@ -545,13 +579,10 @@ add_action('save_post', function($id){
             return;
         }
 
-        $previous = get_post_meta($id, 'ms_report_data_json', true);
-        $existing = json_decode($previous, true);
-        if ($previous !== '' && !is_array($existing)) {
-            update_post_meta($id, 'asms_import_status', 'The existing report data is invalid. Repair the Report Data JSON before retrying.');
+        if (!asms_migrate_report_entries($id) || ($existing = asms_read_entry_rows($id)) === null) {
+            update_post_meta($id, 'asms_import_status', 'The report entry table could not be prepared. The CSV was retained for retry.');
             return;
         }
-        $existing = $existing ?: [];
         [$matched, $delta] = asms_report_import_delta($existing, $parsed);
         $missing = [];
         foreach ($delta as $row) {
@@ -585,10 +616,7 @@ add_action('save_post', function($id){
 
         $merged = array_merge($matched, $classified);
         if ($merged !== $existing) {
-            $json = wp_json_encode($merged);
-            // An existing meta row allows conditional writes across simultaneous imports.
-            $saved = $json !== false && update_post_meta($id, 'ms_report_data_json', wp_slash($json), $previous);
-            if (!$saved) {
+            if (!asms_write_report_delta($id, $existing, $merged)) {
                 update_post_meta($id, 'asms_import_status', 'The report changed during import or could not be saved. Reload and retry the import.');
                 return;
             }
@@ -624,10 +652,6 @@ add_action('save_post', function($id){
 // ==========================
 // HELPERS
 // ==========================
-
-function as_ms_get_report_data($id){
-    return json_decode(get_post_meta($id,'ms_report_data_json',true),true) ?: [];
-}
 
 function as_ms_get_variations($id){
     return json_decode(get_post_meta($id,'ms_variations_json',true),true) ?: [];

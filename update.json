@@ -1,4 +1,4 @@
 {
-  "version": "1.5.3",
-  "body": "Tidies People and Roles, adds editable variation rows, and removes the standalone manual notes box."
+  "version": "1.6.0",
+  "body": "Moves report entries to a database table with safe per-account migration and a month-filtered list in the editor."
 }

@@ -2,6 +2,12 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.6.0 - 2026-12-14
+
+- Move report entries into an indexed per-site table and verify each account's migration before cutover.
+- Preserve the original JSON snapshot and existing duplicate matching.
+- Replace the raw JSON editor with a read-only, paginated list filtered by month.
+
 ## 1.5.3 - 2026-12-14
 
 - Align People and Roles fields and simplify row actions on desktop and narrow screens.

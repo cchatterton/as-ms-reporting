@@ -1,7 +1,7 @@
 # AS Managed Services Reporting
 
 Author: AlphaSys  
-Version: 1.5.3
+Version: 1.6.0
 Status: Production
 
 ## Purpose

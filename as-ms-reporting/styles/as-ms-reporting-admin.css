@@ -117,6 +117,10 @@ textarea.ms-meta-field {
     margin-top: 0.75rem;
 }
 
+.asms-report-entry-list {
+    overflow-x: auto;
+}
+
 @container (max-width: 27rem) {
     .asms-role-headings {
         display: none;

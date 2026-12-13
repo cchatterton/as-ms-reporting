@@ -576,8 +576,10 @@ function as_ms_classify_data($rows) {
  * @return int|WP_Error Number of repaired rows, or an error.
  */
 function asms_reclassify_uncategorized_report_data($post_id) {
-    $previous = get_post_meta($post_id, 'ms_report_data_json', true);
-    $report_data = json_decode($previous, true);
+    if (!asms_migrate_report_entries($post_id) || ($report_data = asms_read_entry_rows($post_id)) === null) {
+        return new WP_Error('asms_report_storage', 'The report entry table could not be prepared.');
+    }
+    $previous = $report_data;
 
     if (!is_array($report_data) || !$report_data) {
         return 0;
@@ -610,7 +612,7 @@ function asms_reclassify_uncategorized_report_data($post_id) {
         $report_data[$row_indexes[$classified_index]] = $classified_row;
     }
 
-    if (!update_post_meta($post_id, 'ms_report_data_json', wp_slash(wp_json_encode($report_data)), $previous)) {
+    if (!asms_write_report_delta($post_id, $previous, $report_data)) {
         return new WP_Error('asms_report_changed', 'The report changed during reclassification. Reload the account and try again.');
     }
     asms_store_last_ai_request($post_id, 'Report reclassification');
