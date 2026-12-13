@@ -50,3 +50,11 @@ textarea.ms-meta-field {
     border-color: #2271b1;
     color: #fff;
 }
+
+.asms-role-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}

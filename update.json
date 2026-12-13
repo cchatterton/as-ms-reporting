@@ -1,4 +1,4 @@
 {
-  "version": "1.5.1",
-  "body": "Adds 12 monthly summary tabs, saves the previous month’s summary, and shows it when the current month has no notes."
+  "version": "1.5.2",
+  "body": "Adds a people and roles repeater, with role review for new people before retrying a CSV import."
 }

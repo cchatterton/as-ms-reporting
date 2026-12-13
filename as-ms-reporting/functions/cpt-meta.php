@@ -74,6 +74,44 @@ function asms_render_monthly_summary_tabs($post) {
         . esc_textarea($legacy) . '</textarea></details>';
 }
 
+function asms_reporting_roles() {
+    return ['Platform Owner', 'Managed Services Lead', 'Director', 'FC/TDL', 'TechOps/Dev', 'Other'];
+}
+
+function asms_render_role_row($name, $role, $needs_review = false) {
+    $roles = asms_reporting_roles();
+    if ($role !== '' && !in_array($role, $roles, true)) {
+        $roles[] = $role;
+    }
+    echo '<div class="asms-role-row"><label>Name <input type="text" name="asms_role_name[]" value="' . esc_attr($name) . '"></label>';
+    echo '<label>Role <select name="asms_role_value[]">';
+    foreach ($roles as $option) {
+        echo '<option value="' . esc_attr($option) . '"' . selected($option, $role, false) . '>' . esc_html($option) . '</option>';
+    }
+    echo '</select></label><button type="button" class="button asms-remove-role">Remove</button>';
+    if ($needs_review) {
+        echo '<span>New from import · review role</span>';
+    }
+    echo '</div>';
+}
+
+function asms_role_map_from_rows($names, $roles, $existing) {
+    $map = [];
+    foreach ($names as $index => $name) {
+        if (!is_string($name)) {
+            continue;
+        }
+        $name = trim(sanitize_text_field($name));
+        $key = as_ms_normalize_name($name);
+        $role = $roles[$index] ?? '';
+        if ($key !== '' && is_string($role)
+            && (in_array($role, asms_reporting_roles(), true) || ($role !== '' && ($existing[$name] ?? null) === $role))) {
+            $map[$key] = [$name, $role];
+        }
+    }
+    return array_column($map, 1, 0);
+}
+
 add_action('add_meta_boxes', function() {
     
     add_meta_box('ms_csv_import', 'CSV Import', function($p){
@@ -94,25 +132,25 @@ add_action('add_meta_boxes', function() {
     }, 'ms_account');
 
 
-    add_meta_box('ms_missing_names', 'Missing Names', function($p){
-
-        $missing = get_post_meta($p->ID,'ms_missing_names',true);
-
-        echo '<textarea class="ms-meta-field" readonly>'
-            . esc_textarea($missing)
-            . '</textarea>';
-
-    }, 'ms_account');
-
-    add_meta_box('ms_role_map', 'Role Map (JSON)', function($p){
+    add_meta_box('ms_role_map', 'People and Roles', function($p){
 
         wp_nonce_field('ms_save_meta', 'ms_meta_nonce');
-
-        echo '<textarea class="ms-meta-field" name="ms_role_map_json">'
-            . esc_textarea(get_post_meta($p->ID,'ms_role_map_json',true))
-            . '</textarea>';
-
-        echo "Roles: Platform Owner, Managed Services Lead, Director, FC/TDL, TechOps/Dev or Other";
+        $map = as_ms_get_role_map($p->ID);
+        $missing = json_decode(get_post_meta($p->ID, 'ms_missing_names', true), true);
+        $missing = is_array($missing) ? $missing : [];
+        if ($missing) {
+            echo '<div class="notice notice-warning inline"><p>Import paused. Review the new people below. Leave a person as Other if that is their role. Save to retry the retained upload, or choose the CSV again and save.</p></div>';
+        }
+        echo '<div class="asms-role-map"><div class="asms-role-rows">';
+        foreach ($map + $missing as $name => $role) {
+            if (is_string($role)) {
+                asms_render_role_row((string) $name, $role ?: 'Other', isset($missing[$name]));
+            }
+        }
+        echo '</div><template class="asms-role-template">';
+        asms_render_role_row('', 'Other');
+        echo '</template><button type="button" class="button asms-add-role">Add person</button>'
+            . '<input type="hidden" name="asms_role_map_complete" value="1"></div>';
 
     }, 'ms_account');
     
@@ -329,7 +367,6 @@ add_action('save_post', function($id){
     // ==========================
 
     $textarea_fields = [
-        'ms_role_map_json',
         'ms_variations_json',
         'ms_current_month_notes',
         'ms_current_month_ai_summary',
@@ -339,6 +376,19 @@ add_action('save_post', function($id){
     foreach ( $textarea_fields as $key ) {
         if ( isset( $_POST[ $key ] ) ) {
             update_post_meta( $id, $key, sanitize_textarea_field( wp_unslash( $_POST[ $key ] ) ) );
+        }
+    }
+    if (isset($_POST['asms_role_map_complete'])) {
+        $names = wp_unslash($_POST['asms_role_name'] ?? []);
+        $roles = wp_unslash($_POST['asms_role_value'] ?? []);
+        if (is_array($names) && is_array($roles) && array_keys($names) === array_keys($roles)) {
+            $map = asms_role_map_from_rows($names, $roles, as_ms_get_role_map($id));
+            update_post_meta($id, 'ms_role_map_json', wp_slash(wp_json_encode((object) $map)));
+        }
+    } elseif (isset($_POST['ms_role_map_json']) && is_string($_POST['ms_role_map_json'])) {
+        $legacy_map = wp_unslash($_POST['ms_role_map_json']);
+        if (is_array(json_decode($legacy_map, true))) {
+            update_post_meta($id, 'ms_role_map_json', wp_slash($legacy_map));
         }
     }
 
@@ -445,7 +495,8 @@ add_action('save_post', function($id){
         $parsed = as_ms_parse_csv($csv, $id);
 
         if (empty($parsed)) {
-            update_post_meta($id, 'ms_missing_names', 'Parsing failed');
+            delete_post_meta($id, 'ms_missing_names');
+            update_post_meta($id, 'asms_import_status', 'Could not read any report entries. Check the export columns and try again.');
             return;
         }
 
@@ -464,8 +515,17 @@ add_action('save_post', function($id){
             }
         }
         if ($missing) {
+            $map = as_ms_get_role_map($id);
+            // Replace blank mappings for this upload without touching other people.
+            foreach ($map as $name => $role) {
+                $key = as_ms_normalize_name((string) $name);
+                if (isset($missing[$key])) {
+                    unset($map[$name]);
+                }
+            }
+            update_post_meta($id, 'ms_role_map_json', wp_slash(wp_json_encode((object) ($map + $missing))));
             update_post_meta($id, 'ms_missing_names', wp_slash(wp_json_encode($missing, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)));
-            update_post_meta($id, 'asms_import_status', 'Add the missing names to the role map and save again to finish this import.');
+            update_post_meta($id, 'asms_import_status', 'Import paused. Review the new people in People and Roles, then save to retry or select the CSV again.');
             return;
         }
 
@@ -529,5 +589,6 @@ function as_ms_get_variations($id){
 }
 
 function as_ms_get_role_map($id){
-    return json_decode(get_post_meta($id,'ms_role_map_json',true),true) ?: [];
+    $map = json_decode(get_post_meta($id,'ms_role_map_json',true),true);
+    return is_array($map) ? $map : [];
 }

@@ -2,6 +2,11 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.5.2 - 2026-12-14
+
+- Replace the JSON role map and missing-names box with editable people rows and role picklists.
+- Add newly discovered people as Other and pause the import for role review. Save to retry the retained CSV or upload it again.
+
 ## 1.5.1 - 2026-12-14
 
 - Show the previous month's summary when the current month has no dated notes.

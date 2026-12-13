@@ -7,14 +7,24 @@ function get_post_meta($id, $key, $single) {
 function sanitize_textarea_field($value) {
     return trim(strip_tags($value));
 }
+function sanitize_text_field($value) { return sanitize_textarea_field($value); }
+function add_action(...$args) {}
 
 require __DIR__ . '/../as-ms-reporting/functions/ms-data-pipeline.php';
+require __DIR__ . '/../as-ms-reporting/functions/cpt-meta.php';
 
 function check_import($condition, $message) {
     if (!$condition) {
         throw new RuntimeException($message);
     }
 }
+
+$map = asms_role_map_from_rows(
+    ['Jane Doe', ' jane doe ', 'New Person', 'Legacy Person', 'Invalid Role', ''],
+    ['Other', 'Director', 'Other', 'Historic Role', 'Unknown', 'Other'],
+    ['Legacy Person' => 'Historic Role']
+);
+check_import($map === ['jane doe' => 'Director', 'New Person' => 'Other', 'Legacy Person' => 'Historic Role'], 'Role repeater did not preserve valid choices and legacy roles.');
 
 $paste = "Date\tFirst Name\tLast Name\tTask\tBillable Amount\n3/11/2026\tJane\tDoe\tSupport\t100";
 $legacy = as_ms_parse_csv($paste, 1);

@@ -35,6 +35,28 @@
         tablist.hidden = false;
     }
 
+    const roleMap = document.querySelector('.asms-role-map');
+    if (roleMap) {
+        const roleRows = roleMap.querySelector('.asms-role-rows');
+        const rowTemplate = roleMap.querySelector('.asms-role-template');
+        const addPerson = roleMap.querySelector('.asms-add-role');
+        addPerson.addEventListener('click', function () {
+            const row = rowTemplate.content.cloneNode(true);
+            const name = row.querySelector('input');
+            roleRows.appendChild(row);
+            name.focus();
+        });
+        roleRows.addEventListener('click', function (event) {
+            const button = event.target.closest('.asms-remove-role');
+            if (button) {
+                const row = button.closest('.asms-role-row');
+                const next = row.nextElementSibling || row.previousElementSibling;
+                row.remove();
+                (next ? next.querySelector('input') : addPerson).focus();
+            }
+        });
+    }
+
     const box = document.getElementById('ms_related_users');
 
     if (!box || box.dataset.repeaterReady) {
