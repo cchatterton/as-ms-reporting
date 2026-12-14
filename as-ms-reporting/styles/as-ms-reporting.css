@@ -353,6 +353,58 @@ body:has(.ms-related-accounts) {
     margin-left: 0;
 }
 
+.ms-analytics-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 1rem;
+}
+
+.ms-analytics-panel {
+    min-width: 0;
+    padding: 1rem;
+}
+
+.ms-analytics-scroll {
+    overflow-x: auto;
+}
+
+.ms-analytics-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.ms-analytics-table th,
+.ms-analytics-table td {
+    padding: 0.625rem;
+    border-bottom: 0.0625rem solid var(--ms-line);
+}
+
+.ms-analytics-table th {
+    text-align: left;
+}
+
+.ms-analytics-table td,
+.ms-analytics-table th[scope="col"]:not(:first-child) {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.ms-analytics-note {
+    margin: 0.75rem 0 0;
+    font-size: 0.8125rem;
+}
+
+.ms-portfolio-heatmap-history table {
+    min-width: 54rem;
+}
+
+@media (max-width: 55rem) {
+    .ms-analytics-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 .ms-portfolio-heatmaps {
     margin-top: 1.5rem;
 }

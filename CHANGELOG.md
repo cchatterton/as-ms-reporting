@@ -2,6 +2,12 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.0 - 2026-12-14
+
+- Split portfolio analytics into Portfolio and Pace panels with Week, Month and Year rate equivalents.
+- Derive revenue run rate from active agreements and usage run rate from the last completed calendar month.
+- Show 12 completed calendar months of usage and distinguish unrecorded months from recorded zeroes.
+
 ## 1.8.4 - 2026-12-14
 
 - Click a Pace Guidance label or count to filter account cards to that guidance.

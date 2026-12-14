@@ -18,6 +18,8 @@ function wp_date($format, $timestamp = null) {
     return gmdate($format, $timestamp);
 }
 
+function wp_timezone() { return new DateTimeZone('UTC'); }
+
 function esc_attr($value) {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
@@ -79,6 +81,16 @@ $grouped_accounts = [
 
 $summary = asms_get_accounts_summary($grouped_accounts);
 
+asms_portfolio_assert(count($summary['month_actuals']) === 12 && $summary['month_actuals'][-12] === null, 'History should cover 12 completed months and distinguish missing data.');
+asms_portfolio_assert(abs($summary['monthly_run_rate'] - 400 / 12) < 0.0001, 'Closed TCV should be excluded from the revenue run rate.');
+asms_portfolio_assert($summary['suggested_pace'] === 40.0, 'Closed agreements should be excluded from delivery pace.');
+asms_portfolio_assert(asms_pace_period_values(25000) === [300000 / 52, 25000, 300000], 'Week and Year derive from the monthly seed.');
+asms_portfolio_assert(asms_pace_period_values(25000, false)[2] === null, 'Suggested pace has no annual estimate.');
+$explicit_zero = asms_get_accounts_summary([[['data' => array_replace($base_data, ['monthly_actuals_by_month' => ['2026-08' => 0, '2026-09' => 1000]])]]]);
+asms_portfolio_assert($explicit_zero['month_actuals'][-1] === 0.0 && !isset($explicit_zero['month_actuals'][0]), 'A recorded zero is retained and the incomplete month is excluded.');
+$pace_html = asms_render_accounts_pace_card($summary);
+asms_portfolio_assert(strpos($pace_html, 'Usage Run Rate') !== false && strpos($pace_html, '>$1,500</td>') !== false, 'Usage pace uses last completed month.');
+
 asms_portfolio_assert(1 === $summary['months_delivered'][4], 'Agreement age should count cards by delivered month.');
 asms_portfolio_assert(2 === $summary['months_delivered'][6], 'Repeated agreement ages should be aggregated.');
 asms_portfolio_assert(1 === $summary['months_delivered'][12], 'Month 12 should include the open agreement only.');
@@ -97,14 +109,15 @@ $html = asms_render_accounts_heatmaps($summary);
 asms_portfolio_assert(false !== strpos($html, '<h3>MS Agreement Age</h3>'), 'Agreement-age title should render.');
 asms_portfolio_assert(substr_count($html, 'data-ms-filter-age="12"') === 2, 'Both the Month 12 label and count should filter the cards.');
 asms_portfolio_assert(substr_count($html, 'data-ms-filter-pace="Stay the Course"') === 2, 'Both the pace label and count should filter the cards.');
-asms_portfolio_assert(false !== strpos($html, '<h3>Month Actuals</h3>'), 'Month-actuals title should render.');
+asms_portfolio_assert(false !== strpos($html, '<h3>Recent Monthly Usage</h3>'), 'The history title should render.');
 asms_portfolio_assert(false !== strpos($html, '<h3>Pace Guidance</h3>'), 'Pace-guidance title should render.');
-asms_portfolio_assert(false !== strpos($html, '<th scope="col">Month -3</th>'), 'Month -3 column should render.');
-asms_portfolio_assert(false !== strpos($html, '<th scope="col">Month -1</th>'), 'Month -1 column should render.');
+asms_portfolio_assert(false !== strpos($html, '<th scope="col">Sep ’25</th>'), 'The first completed calendar month should render.');
+asms_portfolio_assert(false !== strpos($html, '<th scope="col">Aug ’26</th>'), 'The last completed calendar month should render.');
+asms_portfolio_assert(false !== strpos($html, '>No data</td>'), 'Missing months should be labelled.');
 asms_portfolio_assert(false !== strpos($html, '>$1,500</td>'), 'Month Actuals should render portfolio totals as currency.');
 asms_portfolio_assert(
-    2 === substr_count($html, 'ms-portfolio-heatmap-compact'),
-    'Both three-column heatmaps should use the compact quarter-width layout.'
+    1 === substr_count($html, 'ms-portfolio-heatmap-compact'),
+    'Only the Pace Guidance heatmap uses the compact layout.'
 );
 
 echo "Portfolio summary tests passed.\n";

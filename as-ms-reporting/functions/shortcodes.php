@@ -143,9 +143,9 @@ function ms_related_accounts_shortcode() {
         $summary = asms_get_accounts_summary($grouped_accounts);
 
         $output .= '<section class="ms-account-group ms-account-totals-group">';
-        $output .= '<h2 class="ms-account-group-title">Portfolio Totals</h2>';
-        $output .= '<div class="ms-account-card-grid">';
+        $output .= '<div class="ms-analytics-grid">';
         $output .= asms_render_accounts_total_card($summary);
+        $output .= asms_render_accounts_pace_card($summary);
         $output .= '</div>';
         $output .= asms_render_accounts_heatmaps($summary);
         $output .= '</section>';
@@ -189,12 +189,9 @@ function asms_get_accounts_summary($grouped_accounts) {
         'actual_to_date'    => 0,
         'remaining_balance' => 0,
         'suggested_pace'    => 0,
+        'monthly_run_rate' => 0.0,
         'months_delivered'  => array_fill(0, 13, 0),
-        'month_actuals'     => [
-            -3 => 0.0,
-            -2 => 0.0,
-            -1 => 0.0,
-        ],
+        'month_actuals'     => array_fill(-12, 12, null),
         'guidance'          => [
             'Increase Pace'   => 0,
             'Stay the Course' => 0,
@@ -211,7 +208,10 @@ function asms_get_accounts_summary($grouped_accounts) {
             $summary['current_tcv'] += (float) $data['current_tcv'];
             $summary['actual_to_date'] += (float) $data['actual_to_date'];
             $summary['remaining_balance'] += (float) $data['remaining_balance'];
-            $summary['suggested_pace'] += (float) $data['suggested_pace'];
+            if (($data['guidance'] ?? '') !== 'Closed') {
+                $summary['monthly_run_rate'] += (float) $data['current_tcv'] / 12;
+                $summary['suggested_pace'] += (float) $data['suggested_pace'];
+            }
             if ($months_delivered > 0) {
                 $summary['months_delivered'][$months_delivered]++;
             }
@@ -224,8 +224,8 @@ function asms_get_accounts_summary($grouped_accounts) {
             foreach ($monthly_actuals as $actual_month => $actual_value) {
                 $relative_month = asms_get_relative_report_month($actual_month);
 
-                if (isset($summary['month_actuals'][$relative_month])) {
-                    $summary['month_actuals'][$relative_month] += (float) $actual_value;
+                if ($relative_month !== null && array_key_exists($relative_month, $summary['month_actuals']) && $actual_value !== null) {
+                    $summary['month_actuals'][$relative_month] = ($summary['month_actuals'][$relative_month] ?? 0.0) + (float) $actual_value;
                 }
             }
 
@@ -274,18 +274,17 @@ function asms_get_relative_report_month($report_month) {
 function asms_render_accounts_total_card($summary) {
     $rows = [
         'Total TCV'                    => asms_card_money($summary['current_tcv']),
-        'Total Actual to Date'         => asms_card_money($summary['actual_to_date']),
-        'Total Remaining Budget'       => asms_card_money($summary['remaining_balance']),
-        'Total Suggested Monthly Pace' => asms_card_money($summary['suggested_pace']),
+        'TCV Used'                     => asms_card_money($summary['actual_to_date']),
+        'TCV Remaining'                => asms_card_money($summary['remaining_balance']),
     ];
 
-    $output = '<article class="ms-summary-card ms-account-card ms-account-total-card">';
-    $output .= '<table class="ms-guidance-table"><tbody>';
+    $output = '<section class="ms-summary-card ms-analytics-panel"><h2 class="ms-account-group-title">Portfolio</h2>';
+    $output .= '<table class="ms-analytics-table"><tbody>';
 
     foreach ($rows as $label => $value) {
         $classes = [];
 
-        if ('Total Remaining Budget' === $label && $summary['remaining_balance'] < 0) {
+        if ('TCV Remaining' === $label && $summary['remaining_balance'] < 0) {
             $classes[] = 'ms-negative';
         }
 
@@ -293,13 +292,40 @@ function asms_render_accounts_total_card($summary) {
             ? ' class="' . esc_attr(implode(' ', $classes)) . '"'
             : '';
 
-        $output .= '<tr><td>' . esc_html($label) . '</td><td' . $class_attribute . '>'
+        $output .= '<tr><th scope="row">' . esc_html($label) . '</th><td' . $class_attribute . '>'
             . esc_html($value) . '</td></tr>';
     }
 
-    $output .= '</tbody></table></article>';
+    $output .= '</tbody></table><p class="ms-analytics-note">Across the agreements shown, over their contract terms.</p></section>';
 
     return $output;
+}
+
+function asms_pace_period_values($monthly, $annualise = true) {
+    return $monthly === null ? [null, null, null] : [
+        $monthly * 12 / 52, $monthly, $annualise ? $monthly * 12 : null,
+    ];
+}
+
+function asms_render_accounts_pace_card($summary) {
+    $rows = [
+        'Revenue Run Rate' => asms_pace_period_values($summary['monthly_run_rate']),
+        'Usage Run Rate' => asms_pace_period_values($summary['month_actuals'][-1]),
+        'Suggested Delivery Pace' => asms_pace_period_values($summary['suggested_pace'], false),
+    ];
+    $output = '<section class="ms-summary-card ms-analytics-panel"><h2 class="ms-account-group-title">Pace</h2>'
+        . '<div class="ms-analytics-scroll"><table class="ms-analytics-table"><thead><tr>'
+        . '<th scope="col">Measure</th><th scope="col">Week</th><th scope="col">Month</th><th scope="col">Year</th>'
+        . '</tr></thead><tbody>';
+    foreach ($rows as $label => $values) {
+        $output .= '<tr><th scope="row">' . esc_html($label) . '</th>';
+        foreach ($values as $value) {
+            $empty = $label === 'Usage Run Rate' ? 'No data' : '—';
+            $output .= '<td>' . esc_html($value === null ? $empty : asms_card_money($value)) . '</td>';
+        }
+        $output .= '</tr>';
+    }
+    return $output . '</tbody></table></div><p class="ms-analytics-note">Revenue uses active agreements. Usage uses the last completed month. Year figures are annualised rates.</p></section>';
 }
 
 /**
@@ -315,11 +341,12 @@ function asms_render_accounts_heatmaps($summary) {
         $month_counts['Month ' . $month] = $summary['months_delivered'][$month] ?? 0;
     }
 
-    $month_actual_totals = [
-        'Month -3' => $summary['month_actuals'][-3] ?? 0,
-        'Month -2' => $summary['month_actuals'][-2] ?? 0,
-        'Month -1' => $summary['month_actuals'][-1] ?? 0,
-    ];
+    $month_actual_totals = [];
+    $this_month = new DateTimeImmutable(wp_date('Y-m-01'), wp_timezone());
+    foreach ($summary['month_actuals'] as $offset => $total) {
+        $label = wp_date('M ’y', $this_month->modify($offset . ' months')->getTimestamp());
+        $month_actual_totals[$label] = $total;
+    }
 
     $guidance_counts = [
         'Increase Pace'   => $summary['guidance']['Increase Pace'] ?? 0,
@@ -335,7 +362,7 @@ function asms_render_accounts_heatmaps($summary) {
         'age'
     );
     $output .= asms_render_accounts_heatmap_table(
-        'Month Actuals',
+        'Recent Monthly Usage',
         $month_actual_totals,
         'money'
     );
@@ -359,7 +386,7 @@ function asms_render_accounts_heatmaps($summary) {
  * @return string
  */
 function asms_render_accounts_heatmap_table($title, $values, $format = 'number', $filter = '') {
-    $magnitudes = array_map('abs', $values);
+    $magnitudes = array_map(static function ($value) { return abs((float) $value); }, $values);
     $maximum = $magnitudes ? max($magnitudes) : 0;
     $classes = [
         'ms-portfolio-heatmap',
@@ -369,10 +396,13 @@ function asms_render_accounts_heatmap_table($title, $values, $format = 'number',
     if (3 === count($values)) {
         $classes[] = 'ms-portfolio-heatmap-compact';
     }
+    if ($format === 'money' && count($values) === 12) {
+        $classes[] = 'ms-portfolio-heatmap-history';
+    }
 
     $output = '<section class="' . esc_attr(implode(' ', $classes)) . '">';
     $output .= '<h3>' . esc_html($title) . '</h3>';
-    $output .= '<table><thead><tr>';
+    $output .= '<div class="ms-analytics-scroll"><table><thead><tr>';
 
     $month = 0;
     foreach ($values as $label => $value) {
@@ -395,7 +425,7 @@ function asms_render_accounts_heatmap_table($title, $values, $format = 'number',
         $month++;
         $alpha = $maximum > 0 ? abs((float) $value) / $maximum : 0;
         $background = 'rgba(0, 128, 0, ' . number_format($alpha, 3, '.', '') . ')';
-        $display_value = 'money' === $format ? asms_card_money($value) : $value;
+        $display_value = $value === null ? 'No data' : ('money' === $format ? asms_card_money($value) : $value);
 
         $output .= '<td class="ms-heat-cell" style="background-color: '
             . esc_attr($background) . '">';
@@ -410,7 +440,7 @@ function asms_render_accounts_heatmap_table($title, $values, $format = 'number',
         $output .= '</td>';
     }
 
-    $output .= '</tr></tbody></table></section>';
+    $output .= '</tr></tbody></table></div></section>';
 
     return $output;
 }
@@ -451,6 +481,7 @@ function asms_get_account_card_data($account_id) {
         $month_key = $start->format('Y-m');
         $months[$month_key] = [
             'actual'    => 0,
+            'recorded'  => false,
             'variation' => 0,
             'override'  => get_post_meta($account_id, 'ms_month_override_' . $index, true),
         ];
@@ -462,6 +493,7 @@ function asms_get_account_card_data($account_id) {
 
         if (isset($months[$month_key])) {
             $months[$month_key]['actual'] += (float) ($row['amount'] ?? 0);
+            $months[$month_key]['recorded'] = true;
         }
     }
 
@@ -484,12 +516,15 @@ function asms_get_account_card_data($account_id) {
     $monthly_actuals_by_month = [];
 
     foreach ($months as $month_key => $month) {
-        $actual = '' !== $month['override'] && null !== $month['override']
+        $has_override = '' !== $month['override'] && null !== $month['override'];
+        $actual = $has_override
             ? (float) str_replace(',', '', (string) $month['override'])
             : $month['actual'];
 
         $monthly_actuals[] = $actual;
-        $monthly_actuals_by_month[$month_key] = $actual;
+        if ($has_override || $month['recorded']) {
+            $monthly_actuals_by_month[$month_key] = $actual;
+        }
 
         if ($actual > 0) {
             $actual_to_date += $actual;

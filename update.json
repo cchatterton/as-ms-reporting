@@ -1,4 +1,4 @@
 {
-  "version": "1.8.4",
-  "body": "Adds clickable Pace Guidance filters alongside the MS Agreement Age month filters."
+  "version": "1.9.0",
+  "body": "Adds side-by-side Portfolio and Pace analytics and extends recent monthly usage to 12 completed months."
 }
