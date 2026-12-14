@@ -399,6 +399,16 @@ body:has(.ms-related-accounts) {
     border-bottom-color: transparent;
 }
 
+.ms-pace-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    font-size: 0.8125rem;
+}
+
 .ms-portfolio-heatmap-history table {
     min-width: 54rem;
 }

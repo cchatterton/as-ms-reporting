@@ -2,6 +2,11 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.2 - 2026-12-14
+
+- Allow account editors to override automatic agreement status and show the open-agreement count and TCV behind Revenue Run Rate.
+- Select a completed calendar month for Usage Run Rate when a later month's uploads are incomplete.
+
 ## 1.9.1 - 2026-12-14
 
 - Align the three Portfolio and Pace measures row by row.

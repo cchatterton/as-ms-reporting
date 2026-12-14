@@ -145,7 +145,9 @@ function ms_related_accounts_shortcode() {
         $output .= '<section class="ms-account-group ms-account-totals-group">';
         $output .= '<div class="ms-analytics-grid">';
         $output .= asms_render_accounts_total_card($summary);
-        $output .= asms_render_accounts_pace_card($summary);
+        $usage_month = isset($_GET['ms_usage_month']) && is_string($_GET['ms_usage_month'])
+            ? sanitize_text_field(wp_unslash($_GET['ms_usage_month'])) : '';
+        $output .= asms_render_accounts_pace_card($summary, $usage_month);
         $output .= '</div>';
         $output .= asms_render_accounts_heatmaps($summary);
         $output .= '</section>';
@@ -180,7 +182,17 @@ function asms_current_user_can_view_account_totals() {
  */
 function asms_account_agreement_age($data) {
     $month = min(12, max(0, absint($data['months_delivered'])));
-    return $month === 12 && ($data['guidance'] ?? '') === 'Closed' ? 0 : $month;
+    return $month === 12 && !asms_account_is_open($data) ? 0 : $month;
+}
+
+function asms_account_is_open($data) {
+    if (($data['agreement_status'] ?? '') === 'open') {
+        return true;
+    }
+    if (($data['agreement_status'] ?? '') === 'closed') {
+        return false;
+    }
+    return ($data['guidance'] ?? '') !== 'Closed';
 }
 
 function asms_get_accounts_summary($grouped_accounts) {
@@ -190,6 +202,8 @@ function asms_get_accounts_summary($grouped_accounts) {
         'remaining_balance' => 0,
         'suggested_pace'    => 0,
         'monthly_run_rate' => 0.0,
+        'open_tcv'         => 0.0,
+        'open_count'       => 0,
         'months_delivered'  => array_fill(0, 13, 0),
         'month_actuals'     => array_fill(-12, 12, null),
         'guidance'          => [
@@ -208,8 +222,9 @@ function asms_get_accounts_summary($grouped_accounts) {
             $summary['current_tcv'] += (float) $data['current_tcv'];
             $summary['actual_to_date'] += (float) $data['actual_to_date'];
             $summary['remaining_balance'] += (float) $data['remaining_balance'];
-            if (($data['guidance'] ?? '') !== 'Closed') {
-                $summary['monthly_run_rate'] += (float) $data['current_tcv'] / 12;
+            if (asms_account_is_open($data)) {
+                $summary['open_tcv'] += (float) $data['current_tcv'];
+                $summary['open_count']++;
                 $summary['suggested_pace'] += (float) $data['suggested_pace'];
             }
             if ($months_delivered > 0) {
@@ -235,6 +250,7 @@ function asms_get_accounts_summary($grouped_accounts) {
         }
     }
 
+    $summary['monthly_run_rate'] = $summary['open_tcv'] / 12;
     return $summary;
 }
 
@@ -311,10 +327,22 @@ function asms_pace_period_values($monthly) {
     ];
 }
 
-function asms_render_accounts_pace_card($summary) {
+function asms_completed_usage_months() {
+    $months = [];
+    $start = new DateTimeImmutable(wp_date('Y-m-01'), wp_timezone());
+    for ($offset = -1; $offset >= -12; $offset--) {
+        $date = $start->modify($offset . ' months');
+        $months[$date->format('Y-m')] = $offset;
+    }
+    return $months;
+}
+
+function asms_render_accounts_pace_card($summary, $usage_month = '') {
+    $months = asms_completed_usage_months();
+    $usage_month = isset($months[$usage_month]) ? $usage_month : array_key_first($months);
     $rows = [
         'Revenue Run Rate' => asms_pace_period_values($summary['monthly_run_rate']),
-        'Usage Run Rate' => asms_pace_period_values($summary['month_actuals'][-1]),
+        'Usage Run Rate' => asms_pace_period_values($summary['month_actuals'][$months[$usage_month]]),
         'Suggested Delivery Pace' => asms_pace_period_values($summary['suggested_pace']),
     ];
     $output = '<section class="ms-summary-card ms-analytics-panel"><h2 class="ms-account-group-title">Pace</h2>'
@@ -328,7 +356,15 @@ function asms_render_accounts_pace_card($summary) {
         }
         $output .= '</tr>';
     }
-    return $output . '</tbody></table></div></section>';
+    $output .= '</tbody></table></div><div class="ms-pace-controls">';
+    $output .= '<span>' . esc_html(sprintf('%d open agreements · %s TCV', $summary['open_count'], asms_card_money($summary['open_tcv']))) . '</span>';
+    $output .= '<label>Usage month <select class="ms-usage-month">';
+    foreach ($months as $month => $offset) {
+        $url = add_query_arg('ms_usage_month', $month);
+        $output .= '<option value="' . esc_url($url) . '"' . ($month === $usage_month ? ' selected' : '') . '>'
+            . esc_html($month) . '</option>';
+    }
+    return $output . '</select></label><noscript><p>Change the usage month with JavaScript enabled.</p></noscript></div></section>';
 }
 
 /**
@@ -345,10 +381,10 @@ function asms_render_accounts_heatmaps($summary) {
     }
 
     $month_actual_totals = [];
-    $this_month = new DateTimeImmutable(wp_date('Y-m-01'), wp_timezone());
-    foreach ($summary['month_actuals'] as $offset => $total) {
-        $label = wp_date('M ’y', $this_month->modify($offset . ' months')->getTimestamp());
-        $month_actual_totals[$label] = $total;
+    foreach (array_reverse(asms_completed_usage_months(), true) as $month => $offset) {
+        $date = new DateTimeImmutable($month . '-01', wp_timezone());
+        $label = wp_date('M ’y', $date->getTimestamp());
+        $month_actual_totals[$label] = $summary['month_actuals'][$offset];
     }
 
     $guidance_counts = [
@@ -544,9 +580,13 @@ function asms_get_account_card_data($account_id) {
     $current_rolling_average = $months_delivered ? $actual_to_date / $months_delivered : 0;
     $guidance = 'Stay the Course';
 
-    if ($remaining_balance < 0) {
+    $agreement_status = get_post_meta($account_id, 'ms_agreement_status', true);
+    if ($agreement_status === 'closed') {
+        $guidance = 'Closed';
+        $suggested_pace = 0;
+    } elseif ($remaining_balance < 0) {
         $guidance = 'Decrease Pace';
-    } elseif ($months_remaining <= 0) {
+    } elseif ($months_remaining <= 0 && $agreement_status !== 'open') {
         $guidance = 'Closed';
     } elseif ($suggested_pace <= 0) {
         $guidance = 'Decrease Pace';
@@ -565,6 +605,7 @@ function asms_get_account_card_data($account_id) {
         'suggested_pace'         => $suggested_pace,
         'current_rolling_average' => $current_rolling_average,
         'guidance'               => $guidance,
+        'agreement_status'       => $agreement_status,
         'monthly_plan'           => $plan,
         'monthly_actuals'        => $monthly_actuals,
         'monthly_actuals_by_month' => $monthly_actuals_by_month,

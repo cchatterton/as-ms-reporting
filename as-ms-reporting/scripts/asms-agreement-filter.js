@@ -1,6 +1,13 @@
 document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
     'use strict';
 
+    const usageMonth = portfolio.querySelector('.ms-usage-month');
+    if (usageMonth) {
+        usageMonth.addEventListener('change', function () {
+            window.location.assign(usageMonth.value);
+        });
+    }
+
     const groups = portfolio.querySelectorAll('[data-ms-agreement-group]');
     const buttons = portfolio.querySelectorAll('[data-ms-filter-age], [data-ms-filter-pace]');
     const controls = portfolio.querySelector('.ms-agreement-filter-status');

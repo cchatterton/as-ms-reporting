@@ -259,12 +259,18 @@ $current_rolling_average = $months_delivered
 
 $guidance = 'Stay the Course';
 
-if ($remaining_balance < 0) {
+$agreement_status = get_post_meta($id, 'ms_agreement_status', true);
+if ($agreement_status === 'closed') {
+
+    $guidance = 'Closed';
+    $suggested_pace = 0;
+
+} elseif ($remaining_balance < 0) {
 
     // Already over TCV
     $guidance = 'Decrease Pace';
 
-} elseif ($months_remaining <= 0) {
+} elseif ($months_remaining <= 0 && $agreement_status !== 'open') {
 
     // No future recovery period
     $guidance = 'Closed';

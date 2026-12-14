@@ -358,6 +358,12 @@ add_action('add_meta_boxes', function() {
     add_meta_box('ms_finance', 'Finance', function($p){
 
         $plan = get_post_meta($p->ID, 'ms_monthly_plan', true);
+        $status = get_post_meta($p->ID, 'ms_agreement_status', true);
+        echo '<p><label>Agreement status <select name="ms_agreement_status">';
+        foreach (['' => 'Automatic', 'open' => 'Open', 'closed' => 'Closed'] as $value => $label) {
+            echo '<option value="' . esc_attr($value) . '"' . selected($status, $value, false) . '>' . esc_html($label) . '</option>';
+        }
+        echo '</select></label></p>';
 
         echo '<p>Monthly Plan ($)</p>';
         echo '<div>';
@@ -492,6 +498,12 @@ add_action('save_post', function($id){
 
     if ( isset( $_POST['ms_monthly_plan'] ) ) {
         update_post_meta( $id, 'ms_monthly_plan', sanitize_text_field( wp_unslash( $_POST['ms_monthly_plan'] ) ) );
+    }
+    if (isset($_POST['ms_agreement_status']) && is_string($_POST['ms_agreement_status'])) {
+        $status = wp_unslash($_POST['ms_agreement_status']);
+        if (in_array($status, ['', 'open', 'closed'], true)) {
+            update_post_meta($id, 'ms_agreement_status', $status);
+        }
     }
 
     // Store related users as an array of unique, valid WordPress user IDs.

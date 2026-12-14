@@ -1,4 +1,4 @@
 {
-  "version": "1.9.1",
-  "body": "Aligns Portfolio and Pace rows, adds yearly suggested delivery pace, and removes the analytics captions."
+  "version": "1.9.2",
+  "body": "Adds explicit agreement status, the open TCV behind Revenue Run Rate, and a selectable usage month."
 }
