@@ -1,3 +1,8 @@
+const singleReport = document.querySelector('.ms-single-report a');
+if (singleReport && singleReport.origin === window.location.origin && singleReport.href !== window.location.href) {
+    window.location.replace(singleReport.href);
+}
+
 document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
     'use strict';
 

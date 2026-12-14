@@ -19,6 +19,7 @@ function wp_date($format, $timestamp = null) {
 }
 
 function wp_timezone() { return new DateTimeZone('UTC'); }
+function get_permalink($account) { return 'https://example.test/report/' . $account->ID; }
 function admin_url($path) { return '/wp-admin/' . $path; }
 function wp_create_nonce($action) { return 'test-nonce'; }
 function esc_url($value) { return esc_attr($value); }
@@ -83,6 +84,11 @@ $grouped_accounts = [
 ];
 
 $summary = asms_get_accounts_summary($grouped_accounts);
+asms_portfolio_assert(asms_is_alphasys_email('staff@AlphaSys.com.au'), 'AlphaSys email matching is case insensitive.');
+asms_portfolio_assert(!asms_is_alphasys_email('staff@alphasys.com.au.example') && !asms_is_alphasys_email('alphasys.com.au@example.org'), 'Similar email strings do not get internal controls.');
+$account = (object) ['ID' => 42];
+asms_portfolio_assert(asms_single_related_report_url([$account]) === 'https://example.test/report/42', 'One report can be opened directly.');
+asms_portfolio_assert(asms_single_related_report_url([]) === '' && asms_single_related_report_url([$account, $account]) === '', 'Zero and multiple reports should not redirect.');
 
 asms_portfolio_assert(count($summary['month_actuals']) === 12 && $summary['month_actuals'][-12] === null, 'History should cover 12 completed months and distinguish missing data.');
 asms_portfolio_assert(abs($summary['monthly_run_rate'] - 400 / 12) < 0.0001, 'Closed TCV should be excluded from the revenue run rate.');

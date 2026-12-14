@@ -1,4 +1,4 @@
 {
-  "version": "1.9.8",
-  "body": "Restores closed agreement cards in their original report-month groups and keeps Portfolio totals open-only."
+  "version": "1.9.9",
+  "body": "Moves portfolio reports to the top, limits reports, search and editing controls to AlphaSys users, and opens single reports directly."
 }

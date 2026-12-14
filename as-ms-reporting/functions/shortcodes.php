@@ -70,6 +70,24 @@ function asms_related_accounts_for_user($user_id) {
     ]);
 }
 
+function asms_single_related_report_url($accounts) {
+    return count($accounts) === 1 ? (string) get_permalink(reset($accounts)) : '';
+}
+
+add_action('template_redirect', static function () {
+    if (!is_user_logged_in() || !is_singular() || is_singular('ms_account') || is_preview() || is_feed()) {
+        return;
+    }
+    $page = get_queried_object();
+    if (!$page instanceof WP_Post || !has_shortcode($page->post_content, 'ms_related_accounts')) {
+        return;
+    }
+    $url = asms_single_related_report_url(asms_related_accounts_for_user(get_current_user_id()));
+    if ($url !== '' && wp_safe_redirect($url, 302)) {
+        exit;
+    }
+}, 20);
+
 function ms_related_accounts_shortcode() {
 
     if (!is_user_logged_in()) {
@@ -80,6 +98,15 @@ function ms_related_accounts_shortcode() {
 
     if (!$accounts) {
         return '<p>No accounts found.</p>';
+    }
+
+    // Stored builder content may render the shortcode after template_redirect.
+    if (!is_singular('ms_account') && !is_preview() && !is_feed()) {
+        $report_url = asms_single_related_report_url($accounts);
+        if ($report_url !== '' && wp_validate_redirect($report_url, '') !== '') {
+            wp_enqueue_script('asms-agreement-filter', ASMS_PLUGIN_URL . 'scripts/asms-agreement-filter.js', [], ASMS_VERSION, true);
+            return '<p class="ms-single-report"><a href="' . esc_url($report_url) . '">Open report</a></p>';
+        }
     }
 
     $grouped_accounts = [];
@@ -111,12 +138,25 @@ function ms_related_accounts_shortcode() {
     });
 
     $can_filter = asms_current_user_can_view_account_totals();
-    wp_enqueue_script('asms-agreement-filter', ASMS_PLUGIN_URL . 'scripts/asms-agreement-filter.js', [], ASMS_VERSION, true);
-    $output = '<div class="ms-related-accounts">'
-        . '<div class="ms-client-search" hidden><label>Search clients '
-        . '<input type="search" class="ms-client-search-input" placeholder="Client name"></label></div>'
-        . '<div class="ms-agreement-filter-status" hidden><p role="status"></p>'
-        . '<button type="button" class="ms-clear-agreement-filter">Show all agreements</button></div>';
+    $output = '<div class="ms-related-accounts">';
+    if ($can_filter) {
+        wp_enqueue_script('asms-agreement-filter', ASMS_PLUGIN_URL . 'scripts/asms-agreement-filter.js', [], ASMS_VERSION, true);
+        $summary = asms_get_accounts_summary($grouped_accounts);
+        $usage_month = isset($_GET['ms_usage_month']) && is_string($_GET['ms_usage_month'])
+            ? sanitize_text_field(wp_unslash($_GET['ms_usage_month'])) : '';
+        $output .= '<section class="ms-account-group ms-account-totals-group"><div class="ms-analytics-grid">';
+        $output .= asms_render_accounts_total_card($summary);
+        $output .= asms_render_accounts_pace_card($summary, $usage_month);
+        $output .= '</div>';
+        if ($summary['open_count'] === 0) {
+            $output .= '<p>No open agreements.</p>';
+        }
+        $output .= asms_render_accounts_heatmaps($summary) . '</section>';
+        $output .= '<div class="ms-client-search" hidden><label>Search clients '
+            . '<input type="search" class="ms-client-search-input" placeholder="Client name"></label></div>'
+            . '<div class="ms-agreement-filter-status" hidden><p role="status"></p>'
+            . '<button type="button" class="ms-clear-agreement-filter">Show all agreements</button></div>';
+    }
 
     foreach ($grouped_accounts as $month => $group_accounts) {
         $month_label = 'no-data' === $month
@@ -142,23 +182,6 @@ function ms_related_accounts_shortcode() {
         $output .= '</div></section>';
     }
 
-    if ($can_filter) {
-        $summary = asms_get_accounts_summary($grouped_accounts);
-
-        $output .= '<section class="ms-account-group ms-account-totals-group">';
-        $output .= '<div class="ms-analytics-grid">';
-        $output .= asms_render_accounts_total_card($summary);
-        $usage_month = isset($_GET['ms_usage_month']) && is_string($_GET['ms_usage_month'])
-            ? sanitize_text_field(wp_unslash($_GET['ms_usage_month'])) : '';
-        $output .= asms_render_accounts_pace_card($summary, $usage_month);
-        $output .= '</div>';
-        if ($summary['open_count'] === 0) {
-            $output .= '<p>No open agreements.</p>';
-        }
-        $output .= asms_render_accounts_heatmaps($summary);
-        $output .= '</section>';
-    }
-
     $output .= '</div>';
 
     return $output;
@@ -176,8 +199,14 @@ function asms_current_user_can_view_account_totals() {
         return false;
     }
 
-    return false !== stripos((string) $user->user_login, 'alphasys.com.au')
-        || false !== stripos((string) $user->user_email, 'alphasys.com.au');
+    return asms_is_alphasys_email($user->user_email);
+}
+
+function asms_is_alphasys_email($email) {
+    $email = trim((string) $email);
+    $separator = strrpos($email, '@');
+    return $separator !== false && $separator > 0
+        && strcasecmp(substr($email, $separator + 1), 'alphasys.com.au') === 0;
 }
 
 /**
@@ -660,7 +689,7 @@ function asms_get_external_related_users($account_id) {
     foreach (array_unique(array_map('absint', $user_ids)) as $user_id) {
         $user = get_userdata($user_id);
 
-        if (!$user || false !== stripos($user->user_email, 'alphasys.com.au')) {
+        if (!$user || asms_is_alphasys_email($user->user_email)) {
             continue;
         }
 
@@ -767,7 +796,7 @@ function asms_render_account_card($account, $data) {
 
     $output = '<article class="ms-summary-card ms-account-card">';
 
-    if (asms_current_user_can_view_account_totals()) {
+    if (asms_current_user_can_view_account_totals() && current_user_can('edit_post', $account->ID)) {
         $edit_url = get_edit_post_link($account->ID, '');
 
         if ($edit_url) {

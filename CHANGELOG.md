@@ -2,6 +2,11 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.9 - 2026-12-14
+
+- Show portfolio reports above the client cards and restrict portfolio reports, search and card edit links to users with an AlphaSys email address.
+- Open the report directly when the viewer has exactly one report tile.
+
 ## 1.9.8 - 2026-12-14
 
 - Restore closed agreement cards in their original report-month groups while keeping Portfolio totals and Revenue Run Rate open-only.
