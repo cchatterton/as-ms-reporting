@@ -82,6 +82,8 @@ $summary = asms_get_accounts_summary($grouped_accounts);
 asms_portfolio_assert(1 === $summary['months_delivered'][4], 'Agreement age should count cards by delivered month.');
 asms_portfolio_assert(2 === $summary['months_delivered'][6], 'Repeated agreement ages should be aggregated.');
 asms_portfolio_assert(1 === $summary['months_delivered'][12], 'Month 12 should include the open agreement only.');
+asms_portfolio_assert(0 === asms_account_agreement_age(['months_delivered' => 12, 'guidance' => 'Closed']), 'Closed agreements must not match the Month 12 filter.');
+asms_portfolio_assert(12 === asms_account_agreement_age(['months_delivered' => 12, 'guidance' => 'Decrease Pace']), 'Open Month 12 cards must match the filter.');
 asms_portfolio_assert(1 === $summary['guidance']['Closed'], 'Closed agreements should remain in the guidance count.');
 asms_portfolio_assert(500.0 === $summary['current_tcv'], 'Closed agreements should still contribute to portfolio totals.');
 asms_portfolio_assert(1500.0 === $summary['month_actuals'][-1], 'Month -1 should total August actuals in September.');
@@ -93,6 +95,7 @@ asms_portfolio_assert(3 === $summary['guidance']['Stay the Course'], 'Stay the C
 $html = asms_render_accounts_heatmaps($summary);
 
 asms_portfolio_assert(false !== strpos($html, '<h3>MS Agreement Age</h3>'), 'Agreement-age title should render.');
+asms_portfolio_assert(substr_count($html, 'data-ms-filter-age="12"') === 2, 'Both the Month 12 label and count should filter the cards.');
 asms_portfolio_assert(false !== strpos($html, '<h3>Month Actuals</h3>'), 'Month-actuals title should render.');
 asms_portfolio_assert(false !== strpos($html, '<h3>Pace Guidance</h3>'), 'Pace-guidance title should render.');
 asms_portfolio_assert(false !== strpos($html, '<th scope="col">Month -3</th>'), 'Month -3 column should render.');

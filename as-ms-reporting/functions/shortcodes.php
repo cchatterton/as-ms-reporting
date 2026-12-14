@@ -108,28 +108,37 @@ function ms_related_accounts_shortcode() {
         return strcmp($second, $first);
     });
 
+    $can_filter = asms_current_user_can_view_account_totals();
     $output = '<div class="ms-related-accounts">';
+    if ($can_filter) {
+        wp_enqueue_script('asms-agreement-filter', ASMS_PLUGIN_URL . 'scripts/asms-agreement-filter.js', [], ASMS_VERSION, true);
+        $output .= '<div class="ms-agreement-filter-status" hidden><p role="status"></p>'
+            . '<button type="button" class="ms-clear-agreement-filter">Show all agreements</button></div>';
+    }
 
     foreach ($grouped_accounts as $month => $group_accounts) {
         $month_label = 'no-data' === $month
             ? 'No data available'
             : 'Report Month: ' . wp_date('F Y', strtotime($month . '-01'));
 
-        $output .= '<section class="ms-account-group">';
+        $output .= '<section class="ms-account-group" data-ms-agreement-group>';
         $output .= '<h2 class="ms-account-group-title">' . esc_html($month_label) . '</h2>';
         $output .= '<div class="ms-account-card-grid">';
 
         foreach ($group_accounts as $group_account) {
+            $output .= '<div class="ms-agreement-card-slot" data-ms-agreement-age="'
+                . esc_attr(asms_account_agreement_age($group_account['data'])) . '">';
             $output .= asms_render_account_card(
                 $group_account['account'],
                 $group_account['data']
             );
+            $output .= '</div>';
         }
 
         $output .= '</div></section>';
     }
 
-    if (asms_current_user_can_view_account_totals()) {
+    if ($can_filter) {
         $summary = asms_get_accounts_summary($grouped_accounts);
 
         $output .= '<section class="ms-account-group ms-account-totals-group">';
@@ -168,6 +177,11 @@ function asms_current_user_can_view_account_totals() {
  * @param array<string, array<int, array<string, mixed>>> $grouped_accounts Grouped cards.
  * @return array<string, mixed>
  */
+function asms_account_agreement_age($data) {
+    $month = min(12, max(0, absint($data['months_delivered'])));
+    return $month === 12 && ($data['guidance'] ?? '') === 'Closed' ? 0 : $month;
+}
+
 function asms_get_accounts_summary($grouped_accounts) {
     $summary = [
         'current_tcv'       => 0,
@@ -191,13 +205,13 @@ function asms_get_accounts_summary($grouped_accounts) {
     foreach ($grouped_accounts as $group_accounts) {
         foreach ($group_accounts as $group_account) {
             $data = $group_account['data'];
-            $months_delivered = min(12, max(0, absint($data['months_delivered'])));
+            $months_delivered = asms_account_agreement_age($data);
 
             $summary['current_tcv'] += (float) $data['current_tcv'];
             $summary['actual_to_date'] += (float) $data['actual_to_date'];
             $summary['remaining_balance'] += (float) $data['remaining_balance'];
             $summary['suggested_pace'] += (float) $data['suggested_pace'];
-            if ($months_delivered !== 12 || $data['guidance'] !== 'Closed') {
+            if ($months_delivered > 0) {
                 $summary['months_delivered'][$months_delivered]++;
             }
 
@@ -315,7 +329,9 @@ function asms_render_accounts_heatmaps($summary) {
     $output = '<div class="ms-portfolio-heatmaps">';
     $output .= asms_render_accounts_heatmap_table(
         'MS Agreement Age',
-        $month_counts
+        $month_counts,
+        'number',
+        true
     );
     $output .= asms_render_accounts_heatmap_table(
         'Month Actuals',
@@ -339,7 +355,7 @@ function asms_render_accounts_heatmaps($summary) {
  * @param string                   $format Value format: number or money.
  * @return string
  */
-function asms_render_accounts_heatmap_table($title, $values, $format = 'number') {
+function asms_render_accounts_heatmap_table($title, $values, $format = 'number', $filter_by_age = false) {
     $magnitudes = array_map('abs', $values);
     $maximum = $magnitudes ? max($magnitudes) : 0;
     $classes = [
@@ -355,19 +371,38 @@ function asms_render_accounts_heatmap_table($title, $values, $format = 'number')
     $output .= '<h3>' . esc_html($title) . '</h3>';
     $output .= '<table><thead><tr>';
 
+    $month = 0;
     foreach ($values as $label => $value) {
-        $output .= '<th scope="col">' . esc_html($label) . '</th>';
+        $month++;
+        $output .= '<th scope="col">';
+        if ($filter_by_age) {
+            $output .= '<button type="button" class="ms-agreement-filter-button" data-ms-filter-age="' . esc_attr($month)
+                . '" aria-pressed="false" disabled>' . esc_html($label) . '</button>';
+        } else {
+            $output .= esc_html($label);
+        }
+        $output .= '</th>';
     }
 
     $output .= '</tr></thead><tbody><tr>';
 
-    foreach ($values as $value) {
+    $month = 0;
+    foreach ($values as $label => $value) {
+        $month++;
         $alpha = $maximum > 0 ? abs((float) $value) / $maximum : 0;
         $background = 'rgba(0, 128, 0, ' . number_format($alpha, 3, '.', '') . ')';
         $display_value = 'money' === $format ? asms_card_money($value) : $value;
 
         $output .= '<td class="ms-heat-cell" style="background-color: '
-            . esc_attr($background) . '">' . esc_html($display_value) . '</td>';
+            . esc_attr($background) . '">';
+        if ($filter_by_age) {
+            $output .= '<button type="button" class="ms-agreement-filter-button" data-ms-filter-age="' . esc_attr($month)
+                . '" aria-label="' . esc_attr('Filter ' . $label . ' agreements: ' . $display_value)
+                . '" aria-pressed="false" disabled>' . esc_html($display_value) . '</button>';
+        } else {
+            $output .= esc_html($display_value);
+        }
+        $output .= '</td>';
     }
 
     $output .= '</tr></tbody></table></section>';

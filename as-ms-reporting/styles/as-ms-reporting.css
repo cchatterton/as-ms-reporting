@@ -584,3 +584,33 @@ body:has(.ms-related-accounts) {
         transition: none;
     }
 }
+.ms-agreement-card-slot {
+    display: flex;
+    min-width: 0;
+}
+
+.ms-agreement-card-slot > .ms-account-card {
+    width: 100%;
+}
+
+.ms-related-accounts [hidden] {
+    display: none !important;
+}
+
+.ms-agreement-filter-button {
+    border: 0;
+    padding: 0.1875rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.ms-agreement-filter-button:hover,
+.ms-agreement-filter-button[aria-pressed="true"] {
+    text-decoration: underline;
+}
+
+.ms-agreement-filter-status {
+    margin-block: 0.75rem;
+}

@@ -2,6 +2,11 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.8.3 - 2026-12-14
+
+- Click a month or count in MS Agreement Age to filter the account cards to that age.
+- Add a clear filter control and keep portfolio totals and heatmaps visible.
+
 ## 1.8.2 - 2026-12-14
 
 - Exclude closed agreements from Month 12 in the MS Agreement Age heatmap while preserving portfolio totals.
