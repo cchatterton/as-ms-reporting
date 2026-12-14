@@ -1,4 +1,4 @@
 {
-  "version": "1.9.11",
-  "body": "Calculates all portfolio analytics from all open published agreements regardless of viewer tile assignments."
+  "version": "1.9.12",
+  "body": "Adds bottom space below the last client tile on the portfolio page."
 }

@@ -24,6 +24,10 @@ body:has(.ms-related-accounts) {
     background: #f3f7fa;
 }
 
+.ms-related-accounts {
+    padding-block-end: 20vh;
+}
+
 .ms-summary-grid {
     display: grid;
     grid-template-columns: 7fr 3fr;

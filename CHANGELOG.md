@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.12 - 2026-12-14
+
+- Add 20vh of bottom padding to the client tile page.
+
 ## 1.9.11 - 2026-12-14
 
 - Base all portfolio analytics, including agreement age, usage and guidance, on all open published agreements regardless of who can see each tile.
