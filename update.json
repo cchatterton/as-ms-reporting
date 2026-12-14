@@ -1,4 +1,4 @@
 {
-  "version": "1.9.13",
-  "body": "Adds a Renew button that opens a fresh account draft with People and Roles, related users, and monthly plan copied."
+  "version": "1.9.14",
+  "body": "Transfers unused balances and overruns to renewal drafts as equal and opposite variations."
 }

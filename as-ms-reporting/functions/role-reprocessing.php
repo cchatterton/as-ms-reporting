@@ -70,7 +70,7 @@ function asms_save_account_roles($id, $map) {
         if (!asms_migrate_report_entries($id) || ($rows = asms_read_entry_rows($id)) === null) {
             return false;
         }
-        $start = asms_report_start_month($rows, current_datetime());
+        $start = asms_report_start_month($rows, current_datetime(), $id);
         $weeks = asms_role_job_weeks($rows, $targets, $start);
         if ($weeks) {
             $job = [

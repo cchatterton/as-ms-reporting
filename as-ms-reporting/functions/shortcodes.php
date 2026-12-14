@@ -587,12 +587,7 @@ function asms_get_account_card_data($account_id) {
     $latest_timestamp = $timestamps ? max($timestamps) : null;
     $latest_month = $latest_timestamp ? wp_date('Y-m', $latest_timestamp) : '';
 
-    if ($timestamps) {
-        $start_timestamp = min($timestamps);
-        $start = new DateTime(wp_date('Y-m-01', $start_timestamp));
-    } else {
-        $start = new DateTime('first day of this month');
-    }
+    $start = asms_report_start_month($dated_rows, current_datetime(), $account_id);
 
     $months = [];
 
@@ -604,7 +599,7 @@ function asms_get_account_card_data($account_id) {
             'variation' => 0,
             'override'  => get_post_meta($account_id, 'ms_month_override_' . $index, true),
         ];
-        $start->modify('+1 month');
+        $start = $start->modify('+1 month');
     }
 
     foreach ($dated_rows as $row) {

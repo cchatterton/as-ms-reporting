@@ -25,7 +25,7 @@ add_action('init', function() {
 function asms_render_monthly_summary_tabs($post) {
     $rows = as_ms_get_report_data($post->ID);
     $today = current_datetime();
-    $month = asms_report_start_month($rows, $today);
+    $month = asms_report_start_month($rows, $today, $post->ID);
     $current = $today->format('Y-m');
     $previous = $today->modify('first day of this month')->modify('-1 month')->format('Y-m');
     $previous_summary = asms_last_month_summary($post->ID, $rows, $today);
@@ -260,6 +260,7 @@ add_action('add_meta_boxes', function() {
 
     add_meta_box('ms_variations', 'Variations', function($p){
         $raw = get_post_meta($p->ID, 'ms_variations_json', true);
+        echo '<input type="hidden" name="asms_variations_revision" value="' . esc_attr(hash('sha256', $raw)) . '">';
         $variations = $raw === '' ? [] : json_decode($raw, true);
         $dates = $amounts = [];
         $editable = is_array($variations);
@@ -278,7 +279,7 @@ add_action('add_meta_boxes', function() {
             return;
         }
         if (get_post_meta($p->ID, 'asms_variations_error', true)) {
-            echo '<div class="notice notice-error inline"><p>Variations were kept unchanged. Enter a valid date and amount for each row and save again.</p></div>';
+            echo '<div class="notice notice-error inline"><p>Variations were kept unchanged. Review the current rows and use a valid date and amount before saving again.</p></div>';
         }
         echo '<div class="asms-role-map"><div class="asms-role-headings" aria-hidden="true"><span>Date</span><span>Amount</span></div><div class="asms-role-rows">';
         foreach ($dates as $index => $date) {
@@ -450,7 +451,6 @@ add_action('save_post', function($id){
     // ==========================
 
     $textarea_fields = [
-        'ms_variations_json',
         'ms_current_month_notes',
         'ms_current_month_ai_summary',
     ];
@@ -461,15 +461,22 @@ add_action('save_post', function($id){
             update_post_meta( $id, $key, sanitize_textarea_field( wp_unslash( $_POST[ $key ] ) ) );
         }
     }
-    if (isset($_POST['asms_variations_complete'])) {
+    if (isset($_POST['asms_variations_complete']) || isset($_POST['ms_variations_json'])) {
+        $previous = get_post_meta($id, 'ms_variations_json', true);
+        $revision = isset($_POST['asms_variations_revision']) && is_string($_POST['asms_variations_revision'])
+            ? $_POST['asms_variations_revision'] : '';
         $variations = asms_variations_from_rows(
             wp_unslash($_POST['asms_variation_date'] ?? []),
             wp_unslash($_POST['asms_variation_amount'] ?? [])
         );
-        if ($variations === null) {
+        $next = isset($_POST['asms_variations_complete'])
+            ? ($variations === null ? false : wp_json_encode($variations))
+            : (is_string($_POST['ms_variations_json']) ? wp_unslash($_POST['ms_variations_json']) : false);
+        if ($next === false || ($next !== '' && !is_array(json_decode($next, true)))
+            || !hash_equals(hash('sha256', $previous), $revision)
+            || ($next !== $previous && !update_post_meta($id, 'ms_variations_json', wp_slash($next), $previous))) {
             update_post_meta($id, 'asms_variations_error', true);
         } else {
-            update_post_meta($id, 'ms_variations_json', wp_slash(wp_json_encode($variations)));
             delete_post_meta($id, 'asms_variations_error');
         }
     }

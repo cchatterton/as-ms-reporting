@@ -52,7 +52,7 @@ $months = [];
 $labels = [];
 
 $today = current_datetime();
-$start = asms_report_start_month($data, $today);
+$start = asms_report_start_month($data, $today, $id);
 
 // build 12 sequential months from oldest data
 for ($i = 0; $i < 12; $i++) {

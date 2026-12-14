@@ -2,6 +2,11 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.14 - 2026-12-14
+
+- Transfer the source agreement's saved outstanding balance through equal and opposite renewal variations.
+- Keep the carry-over in the renewal's opening month, and reopen an existing renewal on repeat clicks.
+
 ## 1.9.13 - 2026-12-14
 
 - Add Renew to the Publish box for published accounts, opening a fresh report draft with the same name, people and roles, related users and monthly plan.
