@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.3 - 2026-12-14
+
+- Use the existing report card typography, shaded labels and alternating value cells in Portfolio and Pace, keeping paired rows aligned.
+
 ## 1.9.2 - 2026-12-14
 
 - Allow account editors to override automatic agreement status and show the open-agreement count and TCV behind Revenue Run Rate.

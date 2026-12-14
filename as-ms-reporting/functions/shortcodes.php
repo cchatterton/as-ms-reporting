@@ -295,7 +295,7 @@ function asms_render_accounts_total_card($summary) {
     ];
 
     $output = '<section class="ms-summary-card ms-analytics-panel"><h2 class="ms-account-group-title">Portfolio</h2>';
-    $output .= '<div class="ms-analytics-scroll"><table class="ms-analytics-table">'
+    $output .= '<div class="ms-analytics-scroll"><table class="ms-analytics-table ms-portfolio-table">'
         . '<thead class="ms-portfolio-table-header"><tr>'
         . '<th scope="col"><span class="screen-reader-text">Measure</span></th>'
         . '<th scope="col"><span class="screen-reader-text">Value</span></th>'
