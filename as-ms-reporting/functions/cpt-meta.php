@@ -164,6 +164,10 @@ add_action('add_meta_boxes', function() {
     add_meta_box('ms_role_map', 'People and Roles', function($p){
 
         wp_nonce_field('ms_save_meta', 'ms_meta_nonce');
+        $role_error = get_post_meta($p->ID, 'asms_roles_save_error', true);
+        if ($role_error) {
+            echo '<div class="notice notice-error inline"><p>' . esc_html($role_error) . '</p></div>';
+        }
         $map = as_ms_get_role_map($p->ID);
         $missing = json_decode(get_post_meta($p->ID, 'ms_missing_names', true), true);
         $missing = is_array($missing) ? $missing : [];
@@ -473,12 +477,20 @@ add_action('save_post', function($id){
         $roles = wp_unslash($_POST['asms_role_value'] ?? []);
         if (is_array($names) && is_array($roles) && array_keys($names) === array_keys($roles)) {
             $map = asms_role_map_from_rows($names, $roles, as_ms_get_role_map($id));
-            update_post_meta($id, 'ms_role_map_json', wp_slash(wp_json_encode((object) $map)));
+            if (!asms_save_account_roles($id, $map)) {
+                update_post_meta($id, 'asms_roles_save_error', 'Role changes could not be saved. Finish any running reprocessing and try saving the assignments again.');
+                return;
+            }
+            delete_post_meta($id, 'asms_roles_save_error');
         }
     } elseif (isset($_POST['ms_role_map_json']) && is_string($_POST['ms_role_map_json'])) {
         $legacy_map = wp_unslash($_POST['ms_role_map_json']);
         if (is_array(json_decode($legacy_map, true))) {
-            update_post_meta($id, 'ms_role_map_json', wp_slash($legacy_map));
+            if (!asms_save_account_roles($id, json_decode($legacy_map, true))) {
+                update_post_meta($id, 'asms_roles_save_error', 'Role changes could not be saved. Try saving the assignments again.');
+                return;
+            }
+            delete_post_meta($id, 'asms_roles_save_error');
         }
     }
 
@@ -638,6 +650,10 @@ add_action('save_post', function($id){
 
     // Repair rows previously saved without a valid category. This runs when an
     // editor saves the account, so no AI request is made from the front end.
+    $role_job = get_post_meta($id, '_asms_role_job', true);
+    if (is_array($role_job) && $role_job['done'] < count($role_job['weeks'])) {
+        return;
+    }
     $reclassified = asms_reclassify_uncategorized_report_data($id);
 
     if (is_wp_error($reclassified)) {

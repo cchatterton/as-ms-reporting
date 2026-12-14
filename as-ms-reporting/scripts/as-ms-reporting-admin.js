@@ -1,6 +1,102 @@
 (function () {
     'use strict';
 
+    const editorUrl = new URL(window.location.href);
+    if (editorUrl.searchParams.has('asms_roles_updated')) {
+        const heading = document.querySelector('#poststuff');
+        if (heading) {
+            const notice = document.createElement('p');
+            notice.className = 'notice notice-success';
+            notice.setAttribute('role', 'status');
+            notice.textContent = 'Report updated.';
+            heading.prepend(notice);
+        }
+        editorUrl.searchParams.delete('asms_roles_updated');
+        window.history.replaceState(null, '', editorUrl);
+    }
+
+    const progress = document.getElementById('asms-role-progress');
+    if (progress) {
+        const job = JSON.parse(progress.dataset.job);
+        const bar = progress.querySelector('.asms-week-progress');
+        const status = progress.querySelector('.asms-week-status');
+        const actions = progress.querySelector('.asms-week-actions');
+        const [retry, later] = actions.querySelectorAll('button');
+        const resume = document.getElementById('asms-resume-role-job');
+        let done = job.done;
+        let running = false;
+        job.weeks.forEach(function () {
+            bar.appendChild(document.createElement('span'));
+        });
+
+        function drawProgress() {
+            Array.from(bar.children).forEach(function (segment, index) {
+                segment.classList.toggle('asms-week-complete', index < done);
+            });
+        }
+
+        async function processWeeks() {
+            if (running) {
+                return;
+            }
+            running = true;
+            actions.hidden = true;
+            try {
+                while (done < job.weeks.length) {
+                    status.textContent = 'Week ' + (done + 1) + ' of ' + job.weeks.length + ' · ' + job.weeks[done];
+                    const response = await fetch(job.url, {
+                        method: 'POST',
+                        body: new URLSearchParams({
+                            action: 'asms_process_role_week',
+                            account: job.account,
+                            job: job.job,
+                            week: done,
+                            nonce: job.nonce
+                        })
+                    });
+                    const result = await response.json();
+                    if (!result.success) {
+                        throw new Error(result.data && result.data.message ? result.data.message : 'The week could not be processed.');
+                    }
+                    if (!Number.isInteger(result.data.done) || result.data.done <= done || result.data.done > job.weeks.length) {
+                        throw new Error('Progress could not be confirmed. Reload the account to continue.');
+                    }
+                    done = result.data.done;
+                    drawProgress();
+                }
+                status.textContent = 'Report updated.';
+                window.setTimeout(function () {
+                    progress.close();
+                    editorUrl.searchParams.set('asms_roles_updated', '1');
+                    window.location.replace(editorUrl);
+                }, 500);
+            } catch (error) {
+                status.textContent = 'Week ' + (done + 1) + ' of ' + job.weeks.length + ' paused. ' + error.message;
+                actions.hidden = false;
+                retry.focus();
+            } finally {
+                running = false;
+            }
+        }
+
+        function openProgress() {
+            resume.hidden = true;
+            progress.showModal();
+            drawProgress();
+            processWeeks();
+        }
+
+        retry.addEventListener('click', processWeeks);
+        later.addEventListener('click', function () {
+            progress.close();
+            resume.hidden = false;
+            resume.focus();
+        });
+        resume.addEventListener('click', openProgress);
+        progress.addEventListener('cancel', function (event) { event.preventDefault(); });
+        openProgress();
+    }
+
     const summaries = document.querySelector('.asms-monthly-summaries');
     if (summaries) {
         const tablist = summaries.querySelector('.asms-summary-tabs');

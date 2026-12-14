@@ -262,4 +262,32 @@ asms_test_assert(1 === count($asms_test_attempts), 'The saved summary does not t
 asms_test_assert('' === asms_last_month_summary(43, array_slice($rows, 1), $today), 'A month with no notes does not generate a summary.');
 asms_test_assert(1 === count($asms_test_attempts), 'No AI call is made without notes.');
 
-echo "AI provider routing and monthly summary tests passed.\n";
+function add_action(...$args) {}
+function asms_read_entry_rows($id) { return $GLOBALS['asms_week_rows']; }
+function asms_write_report_delta($id, $previous, $next) {
+    if ($GLOBALS['asms_week_rows'] !== $previous) {
+        return false;
+    }
+    $GLOBALS['asms_week_rows'] = $next;
+    return true;
+}
+require dirname(__DIR__) . '/as-ms-reporting/functions/role-reprocessing.php';
+
+$targets = asms_role_job_targets(['Example User' => 'Other'], ['example user' => 'Director']);
+asms_test_assert($targets === ['example user' => 'Director'], 'Role changes use the same normalized person key as imports.');
+$row = ['name' => 'example user', 'role' => 'Other', 'date' => '2026-11-02', 'title' => 'Support', 'type' => 'Other', 'amount' => 50, 'notes' => 'Keep this'];
+$next_week = array_replace($row, ['date' => '2026-11-09']);
+$outside = array_replace($row, ['date' => '2027-11-01']);
+$GLOBALS['asms_week_rows'] = [$row, $row, $next_week, $outside];
+$weeks = asms_role_job_weeks($GLOBALS['asms_week_rows'], $targets, new DateTimeImmutable('2026-11-01'));
+asms_test_assert($weeks === ['2026-11-02', '2026-11-09'], 'Segments count affected Monday-to-Sunday weeks inside the report window.');
+$job = ['weeks' => $weeks, 'done' => 0, 'targets' => $targets, 'from' => '2026-11-01', 'until' => '2027-11-01'];
+asms_test_reset([]);
+asms_test_assert(is_wp_error(asms_process_role_job_week(42, $job)), 'A provider failure leaves a retryable week.');
+asms_test_assert($GLOBALS['asms_week_rows'] === [$row, $row, $next_week, $outside], 'A failed week commits nothing.');
+asms_test_reset(['raiven' => '{"classifications":[{"type":"Break/Fix"},{"type":"Break/Fix"}]}']);
+asms_test_assert(asms_process_role_job_week(42, $job) === true, 'The same week can be retried.');
+$updated = array_replace($row, ['role' => 'Director', 'type' => 'Break/Fix']);
+asms_test_assert($GLOBALS['asms_week_rows'] === [$updated, $updated, $next_week, $outside], 'Only the affected week changes, without touching duplicate entries, amounts or notes.');
+
+echo "AI provider routing, monthly summary, and weekly reprocessing tests passed.\n";

@@ -1,4 +1,4 @@
 {
-  "version": "1.6.0",
-  "body": "Moves report entries to a database table with safe per-account migration and a month-filtered list in the editor."
+  "version": "1.7.0",
+  "body": "Reprocesses affected report entries week by week after a client role change, with progress and retry in the account editor."
 }

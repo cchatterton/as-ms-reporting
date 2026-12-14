@@ -2,6 +2,11 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.7.0 - 2026-12-14
+
+- Queue weekly reclassification for affected entries when client role assignments change.
+- Show segmented weekly progress in the account editor, with retry and resume for incomplete runs.
+
 ## 1.6.0 - 2026-12-14
 
 - Move report entries into an indexed per-site table and verify each account's migration before cutover.

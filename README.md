@@ -1,7 +1,7 @@
 # AS Managed Services Reporting
 
 Author: AlphaSys  
-Version: 1.6.0<br>
+Version: 1.7.0<br>
 Status: Production
 
 AS Managed Services Reporting provides managed-services account reporting, related-user access controls, Harvest CSV uploads, pasted report data, and optional AI-assisted classification and summaries.
@@ -36,5 +36,7 @@ Never commit API keys or other credentials. If a key has previously appeared in 
 
 Remove independent GitHub update checks and delegate updates to AlphaSys Update Controller. Keep Beta readiness and existing feature settings, package identity and domain restrictions. Previous standalone GitHub update instructions are superseded.
 ## Report entry storage
+
+Saving a changed client role opens a weekly progress dialog for affected entries in the account's 12-month report. The editor runs the job one week at a time while the dialog is open. A failed week can be retried, and reopening the account resumes saved progress. The account's report display remains monthly.
 
 Existing report entries migrate per account when an editor opens or saves it. The per-site InnoDB table becomes authoritative after the copied entries are verified. Until then, reports continue reading the existing post meta. The original JSON is retained as a snapshot from before cutover and does not include later imports. Backups should include the report entries table.

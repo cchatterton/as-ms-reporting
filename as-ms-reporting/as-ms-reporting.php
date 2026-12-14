@@ -2,7 +2,7 @@
 /**
  * Plugin Name: AS Managed Services Reporting
  * Description: Provides managed-services account reporting, access controls, data imports, and AI-assisted summaries.
- * Version: 1.6.0
+ * Version: 1.7.0
  * Requires at least: 7.0
  * Requires PHP: 7.4
  * Update URI: https://github.com/cchatterton/as-ms-reporting
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ASMS_VERSION', '1.6.0' );
+define( 'ASMS_VERSION', '1.7.0' );
 define( 'ASMS_PLUGIN_FILE', __FILE__ );
 define( 'ASMS_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ASMS_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -35,6 +35,7 @@ $asms_function_files = array(
 	'cpt-meta.php',
 	'templates.php',
 	'ms-data-pipeline.php',
+	'role-reprocessing.php',
 	'shortcodes.php',
 	'login-redirect.php',
 	'access-control.php',

@@ -148,3 +148,36 @@ textarea.ms-meta-field {
         grid-column: 2;
     }
 }
+#asms-role-progress {
+    width: min(34rem, calc(100% - 3rem));
+    padding: 1.5rem;
+    border: 0.0625rem solid #c3c4c7;
+    color: #1d2327;
+}
+
+#asms-role-progress::backdrop {
+    background: rgb(0 0 0 / 55%);
+}
+
+.asms-week-progress {
+    display: flex;
+    gap: 0.125rem;
+}
+
+.asms-week-progress span {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 0.625rem;
+    background: #dcdcde;
+}
+
+.asms-week-progress .asms-week-complete {
+    background: #2271b1;
+}
+
+#asms-resume-role-job {
+    position: fixed;
+    right: 1rem;
+    bottom: 2rem;
+    z-index: 100;
+}
