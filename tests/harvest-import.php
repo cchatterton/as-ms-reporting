@@ -9,6 +9,7 @@ function sanitize_textarea_field($value) {
 }
 function sanitize_text_field($value) { return sanitize_textarea_field($value); }
 function add_action(...$args) {}
+function add_filter(...$args) {}
 function get_option($key, $default) { return $default; }
 
 require __DIR__ . '/../as-ms-reporting/functions/terms.php';

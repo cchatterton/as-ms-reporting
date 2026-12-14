@@ -181,6 +181,17 @@ textarea.ms-meta-field {
     bottom: 2rem;
     z-index: 100;
 }
+.asms-terms-screen #wpwrap,
+.asms-terms-screen #wpcontent,
+.asms-terms-screen #wpbody,
+.asms-terms-screen #wpfooter {
+    background: #f0f0f1;
+}
+
+.asms-terms-screen #wpcontent {
+    min-height: 100vh;
+}
+
 .asms-terms-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

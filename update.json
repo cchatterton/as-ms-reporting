@@ -1,4 +1,4 @@
 {
-  "version": "1.8.0",
-  "body": "Adds MS Terms for ordered roles and AI classifications, JSON transfer for account role assignments, and removes the legacy access field."
+  "version": "1.8.1",
+  "body": "Extends the MS Terms background through the save controls and footer."
 }

@@ -178,3 +178,11 @@ function asms_render_terms_page() {
 add_action('admin_menu', static function () {
     $GLOBALS['asms_terms_screen'] = add_submenu_page('edit.php?post_type=ms_account', 'MS Terms', 'MS Terms', 'manage_options', 'asms-terms', 'asms_render_terms_page');
 });
+
+add_filter('admin_body_class', static function ($classes) {
+    $page_hook = $GLOBALS['asms_terms_screen'] ?? false;
+    if ($page_hook && $page_hook === ($GLOBALS['hook_suffix'] ?? null)) {
+        $classes .= ' asms-terms-screen';
+    }
+    return $classes;
+});

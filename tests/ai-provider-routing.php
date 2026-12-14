@@ -263,6 +263,7 @@ asms_test_assert('' === asms_last_month_summary(43, array_slice($rows, 1), $toda
 asms_test_assert(1 === count($asms_test_attempts), 'No AI call is made without notes.');
 
 function add_action(...$args) {}
+function add_filter(...$args) {}
 function get_option($key, $default) { return $GLOBALS['asms_test_terms'] ?? $default; }
 function sanitize_textarea_field($value) { return trim($value); }
 function wp_generate_uuid4() { return 'synthetic-term-id'; }

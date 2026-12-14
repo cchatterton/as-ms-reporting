@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.8.1 - 2026-12-14
+
+- Extend the MS Terms admin background through the save controls and footer.
+
 ## 1.8.0 - 2026-12-14
 
 - Add MS Terms with ordered role and classification lists, editable AI guidance, and retirement.
