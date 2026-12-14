@@ -152,8 +152,10 @@ function ms_related_accounts_shortcode() {
             $output .= '<p>No open agreements.</p>';
         }
         $output .= asms_render_accounts_heatmaps($summary) . '</section>';
-        $output .= '<div class="ms-client-search" hidden><label>Search clients '
-            . '<input type="search" class="ms-client-search-input" placeholder="Client name"></label></div>'
+        $search_id = wp_unique_id('ms-client-search-');
+        $output .= '<div class="ms-client-search" hidden><h2 class="ms-account-group-title"><label for="'
+            . esc_attr($search_id) . '">Search clients</label></h2><input type="search" id="'
+            . esc_attr($search_id) . '" class="ms-client-search-input" placeholder="Client name"></div>'
             . '<div class="ms-agreement-filter-status" hidden><p role="status"></p>'
             . '<button type="button" class="ms-clear-agreement-filter">Show all agreements</button></div>';
     }

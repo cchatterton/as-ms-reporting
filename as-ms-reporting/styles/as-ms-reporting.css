@@ -701,15 +701,7 @@ body:has(.ms-related-accounts) {
 }
 
 .ms-client-search {
-    margin-block: 0 1rem;
-}
-
-.ms-client-search label {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    font-weight: 600;
+    margin-block: 0 2rem;
 }
 
 .ms-client-search input {

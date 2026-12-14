@@ -1,7 +1,7 @@
 # AS Managed Services Reporting
 
 Author: AlphaSys  
-Version: 1.9.9<br>
+Version: 1.9.10<br>
 Status: Production
 
 AS Managed Services Reporting provides managed-services account reporting, related-user access controls, Harvest CSV uploads, pasted report data, and optional AI-assisted classification and summaries.

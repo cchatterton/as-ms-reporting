@@ -1,4 +1,4 @@
 {
-  "version": "1.9.9",
-  "body": "Moves portfolio reports to the top, limits reports, search and editing controls to AlphaSys users, and opens single reports directly."
+  "version": "1.9.10",
+  "body": "Matches the client search heading to the report headings and adds space below the input."
 }

@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.10 - 2026-12-14
+
+- Place the client search label above the input in the shared report heading style and add space below the field.
+
 ## 1.9.9 - 2026-12-14
 
 - Show portfolio reports above the client cards and restrict portfolio reports, search and card edit links to users with an AlphaSys email address.
