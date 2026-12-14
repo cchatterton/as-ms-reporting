@@ -117,6 +117,14 @@ function ms_related_accounts_shortcode() {
     }
 
     foreach ($grouped_accounts as $month => $group_accounts) {
+        if ($can_filter) {
+            $group_accounts = array_filter($group_accounts, static function ($group_account) {
+                return asms_account_is_open($group_account['data']);
+            });
+            if (!$group_accounts) {
+                continue;
+            }
+        }
         $month_label = 'no-data' === $month
             ? 'No data available'
             : 'Report Month: ' . wp_date('F Y', strtotime($month . '-01'));
@@ -149,6 +157,9 @@ function ms_related_accounts_shortcode() {
             ? sanitize_text_field(wp_unslash($_GET['ms_usage_month'])) : '';
         $output .= asms_render_accounts_pace_card($summary, $usage_month);
         $output .= '</div>';
+        if ($summary['open_count'] === 0) {
+            $output .= '<p>No open agreements.</p>';
+        }
         $output .= asms_render_accounts_heatmaps($summary);
         $output .= '</section>';
     }
@@ -202,7 +213,6 @@ function asms_get_accounts_summary($grouped_accounts) {
         'remaining_balance' => 0,
         'suggested_pace'    => 0,
         'monthly_run_rate' => 0.0,
-        'open_tcv'         => 0.0,
         'open_count'       => 0,
         'months_delivered'  => array_fill(0, 13, 0),
         'month_actuals'     => array_fill(-12, 12, null),
@@ -219,16 +229,18 @@ function asms_get_accounts_summary($grouped_accounts) {
             $data = $group_account['data'];
             $months_delivered = asms_account_agreement_age($data);
 
-            $summary['current_tcv'] += (float) $data['current_tcv'];
-            $summary['actual_to_date'] += (float) $data['actual_to_date'];
-            $summary['remaining_balance'] += (float) $data['remaining_balance'];
             if (asms_account_is_open($data)) {
-                $summary['open_tcv'] += (float) $data['current_tcv'];
+                $summary['current_tcv'] += (float) $data['current_tcv'];
+                $summary['actual_to_date'] += (float) $data['actual_to_date'];
+                $summary['remaining_balance'] += (float) $data['remaining_balance'];
                 $summary['open_count']++;
                 $summary['suggested_pace'] += (float) $data['suggested_pace'];
-            }
-            if ($months_delivered > 0) {
-                $summary['months_delivered'][$months_delivered]++;
+                if ($months_delivered > 0) {
+                    $summary['months_delivered'][$months_delivered]++;
+                }
+                if (isset($summary['guidance'][$data['guidance']])) {
+                    $summary['guidance'][$data['guidance']]++;
+                }
             }
 
             $monthly_actuals = isset($data['monthly_actuals_by_month'])
@@ -243,14 +255,10 @@ function asms_get_accounts_summary($grouped_accounts) {
                     $summary['month_actuals'][$relative_month] = ($summary['month_actuals'][$relative_month] ?? 0.0) + (float) $actual_value;
                 }
             }
-
-            if (isset($summary['guidance'][$data['guidance']])) {
-                $summary['guidance'][$data['guidance']]++;
-            }
         }
     }
 
-    $summary['monthly_run_rate'] = $summary['open_tcv'] / 12;
+    $summary['monthly_run_rate'] = $summary['current_tcv'] / 12;
     return $summary;
 }
 
@@ -359,7 +367,7 @@ function asms_render_accounts_pace_card($summary, $usage_month = '') {
         $output .= '</tr>';
     }
     $output .= '</tbody></table></div><div class="ms-pace-controls">';
-    $output .= '<span>' . esc_html(sprintf('%d open agreements · %s TCV', $summary['open_count'], asms_card_money($summary['open_tcv']))) . '</span>';
+    $output .= '<span>' . esc_html(sprintf('%d open agreements', $summary['open_count'])) . '</span>';
     $output .= '<label>Usage month <select class="ms-usage-month">';
     foreach ($months as $month => $offset) {
         $url = add_query_arg('ms_usage_month', $month);

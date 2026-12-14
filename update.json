@@ -1,4 +1,4 @@
 {
-  "version": "1.9.4",
-  "body": "Places the Portfolio and Pace headings above their aligned cards."
+  "version": "1.9.5",
+  "body": "Excludes closed agreements from current Portfolio cards and totals and reconciles Portfolio TCV with Revenue Run Rate."
 }

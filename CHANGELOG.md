@@ -2,6 +2,11 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.5 - 2026-12-14
+
+- Use the same open agreements for the internal Portfolio cards, its contract totals and Revenue Run Rate.
+- Retain recorded historical usage and individual account reports for closed agreements.
+
 ## 1.9.4 - 2026-12-14
 
 - Place the Portfolio and Pace headings above their cards to match the surrounding report sections.

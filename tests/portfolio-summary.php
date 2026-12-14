@@ -85,7 +85,8 @@ $summary = asms_get_accounts_summary($grouped_accounts);
 
 asms_portfolio_assert(count($summary['month_actuals']) === 12 && $summary['month_actuals'][-12] === null, 'History should cover 12 completed months and distinguish missing data.');
 asms_portfolio_assert(abs($summary['monthly_run_rate'] - 400 / 12) < 0.0001, 'Closed TCV should be excluded from the revenue run rate.');
-asms_portfolio_assert($summary['open_tcv'] === 400.0 && $summary['open_count'] === 4, 'Run rate should have a reconcilable open TCV and count.');
+asms_portfolio_assert($summary['current_tcv'] === 400.0 && $summary['open_count'] === 4, 'Portfolio Total TCV should be the same open TCV used for run rate.');
+asms_portfolio_assert($summary['actual_to_date'] === 200.0 && $summary['remaining_balance'] === 200.0, 'Portfolio used and remaining totals should use the same open agreements.');
 asms_portfolio_assert(asms_account_is_open(['guidance' => 'Closed', 'agreement_status' => 'open']), 'An explicit open agreement should override automatic guidance.');
 asms_portfolio_assert(!asms_account_is_open(['guidance' => 'Increase Pace', 'agreement_status' => 'closed']), 'An explicitly closed agreement should be excluded.');
 asms_portfolio_assert($summary['suggested_pace'] === 40.0, 'Closed agreements should be excluded from delivery pace.');
@@ -108,8 +109,7 @@ asms_portfolio_assert(2 === $summary['months_delivered'][6], 'Repeated agreement
 asms_portfolio_assert(1 === $summary['months_delivered'][12], 'Month 12 should include the open agreement only.');
 asms_portfolio_assert(0 === asms_account_agreement_age(['months_delivered' => 12, 'guidance' => 'Closed']), 'Closed agreements must not match the Month 12 filter.');
 asms_portfolio_assert(12 === asms_account_agreement_age(['months_delivered' => 12, 'guidance' => 'Decrease Pace']), 'Open Month 12 cards must match the filter.');
-asms_portfolio_assert(1 === $summary['guidance']['Closed'], 'Closed agreements should remain in the guidance count.');
-asms_portfolio_assert(500.0 === $summary['current_tcv'], 'Closed agreements should still contribute to portfolio totals.');
+asms_portfolio_assert(0 === $summary['guidance']['Closed'], 'Closed agreements should not appear in current portfolio guidance.');
 asms_portfolio_assert(1500.0 === $summary['month_actuals'][-1], 'Month -1 should total August actuals in September.');
 asms_portfolio_assert(1000.0 === $summary['month_actuals'][-2], 'Month -2 should total July actuals in September.');
 asms_portfolio_assert(500.0 === $summary['month_actuals'][-3], 'Month -3 should total June actuals in September.');
