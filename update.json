@@ -1,4 +1,4 @@
 {
-  "version": "1.9.3",
-  "body": "Restores the report card table styling on the aligned Portfolio and Pace panels."
+  "version": "1.9.4",
+  "body": "Places the Portfolio and Pace headings above their aligned cards."
 }

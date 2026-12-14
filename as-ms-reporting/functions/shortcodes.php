@@ -294,7 +294,8 @@ function asms_render_accounts_total_card($summary) {
         'TCV Remaining'                => asms_card_money($summary['remaining_balance']),
     ];
 
-    $output = '<section class="ms-summary-card ms-analytics-panel"><h2 class="ms-account-group-title">Portfolio</h2>';
+    $output = '<section class="ms-analytics-section"><h2 class="ms-account-group-title">Portfolio</h2>'
+        . '<div class="ms-summary-card ms-analytics-panel">';
     $output .= '<div class="ms-analytics-scroll"><table class="ms-analytics-table ms-portfolio-table">'
         . '<thead class="ms-portfolio-table-header"><tr>'
         . '<th scope="col"><span class="screen-reader-text">Measure</span></th>'
@@ -316,7 +317,7 @@ function asms_render_accounts_total_card($summary) {
             . esc_html($value) . '</td></tr>';
     }
 
-    $output .= '</tbody></table></div></section>';
+    $output .= '</tbody></table></div></div></section>';
 
     return $output;
 }
@@ -345,7 +346,8 @@ function asms_render_accounts_pace_card($summary, $usage_month = '') {
         'Usage Run Rate' => asms_pace_period_values($summary['month_actuals'][$months[$usage_month]]),
         'Suggested Delivery Pace' => asms_pace_period_values($summary['suggested_pace']),
     ];
-    $output = '<section class="ms-summary-card ms-analytics-panel"><h2 class="ms-account-group-title">Pace</h2>'
+    $output = '<section class="ms-analytics-section"><h2 class="ms-account-group-title">Pace</h2>'
+        . '<div class="ms-summary-card ms-analytics-panel">'
         . '<div class="ms-analytics-scroll"><table class="ms-analytics-table"><thead><tr>'
         . '<th scope="col">Measure</th><th scope="col">Week</th><th scope="col">Month</th><th scope="col">Year</th>'
         . '</tr></thead><tbody>';
@@ -364,7 +366,7 @@ function asms_render_accounts_pace_card($summary, $usage_month = '') {
         $output .= '<option value="' . esc_url($url) . '"' . ($month === $usage_month ? ' selected' : '') . '>'
             . esc_html($month) . '</option>';
     }
-    return $output . '</select></label><noscript><p>Change the usage month with JavaScript enabled.</p></noscript></div></section>';
+    return $output . '</select></label><noscript><p>Change the usage month with JavaScript enabled.</p></noscript></div></div></section>';
 }
 
 /**

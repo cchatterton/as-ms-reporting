@@ -98,6 +98,8 @@ $selected_pace = asms_render_accounts_pace_card($summary, '2026-07');
 asms_portfolio_assert(strpos($selected_pace, '>$1,000</td>') !== false && strpos($selected_pace, '>$1,500</td>') === false, 'A selected completed month supplies the usage rate.');
 asms_portfolio_assert(strpos($pace_html, '<tr><th scope="row">Suggested Delivery Pace</th><td>$9</td><td>$40</td><td>$480</td></tr>') !== false, 'Yearly suggested pace should annualise the monthly value.');
 $portfolio_html = asms_render_accounts_total_card($summary);
+asms_portfolio_assert(strpos($portfolio_html, '>Portfolio</h2><div class="ms-summary-card ms-analytics-panel">') !== false, 'Portfolio heading should precede its card.');
+asms_portfolio_assert(strpos($pace_html, '>Pace</h2><div class="ms-summary-card ms-analytics-panel">') !== false, 'Pace heading should precede its card.');
 asms_portfolio_assert(strpos($portfolio_html, 'ms-portfolio-table-header') !== false && strpos($pace_html, '<thead>') !== false, 'Both panels reserve a header row so their three measures align.');
 asms_portfolio_assert(strpos($portfolio_html . $pace_html, 'ms-analytics-note') === false, 'The analytics panels should omit explanatory captions.');
 

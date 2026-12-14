@@ -371,6 +371,16 @@ body:has(.ms-related-accounts) {
     padding: 1rem;
 }
 
+.ms-analytics-section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.ms-analytics-section .ms-analytics-panel {
+    flex: 1;
+}
+
 .ms-analytics-scroll {
     overflow-x: auto;
 }
