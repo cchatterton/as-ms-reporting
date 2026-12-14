@@ -1,4 +1,4 @@
 {
-  "version": "1.9.14",
-  "body": "Transfers unused balances and overruns to renewal drafts as equal and opposite variations."
+  "version": "1.9.15",
+  "body": "Includes closed agreements in Recent Monthly Usage and Usage Run Rate."
 }

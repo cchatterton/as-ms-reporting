@@ -104,9 +104,9 @@ asms_portfolio_assert(asms_pace_period_values(25000) === [300000 / 52, 25000, 30
 $explicit_zero = asms_get_accounts_summary([[['data' => array_replace($base_data, ['monthly_actuals_by_month' => ['2026-08' => 0, '2026-09' => 1000]])]]]);
 asms_portfolio_assert($explicit_zero['month_actuals'][-1] === 0.0 && !isset($explicit_zero['month_actuals'][0]), 'A recorded zero is retained and the incomplete month is excluded.');
 $pace_html = asms_render_accounts_pace_card($summary);
-asms_portfolio_assert(strpos($pace_html, 'Usage Run Rate') !== false && strpos($pace_html, '>$1,200</td>') !== false, 'Usage pace uses the last completed month for open agreements.');
+asms_portfolio_assert(strpos($pace_html, 'Usage Run Rate') !== false && strpos($pace_html, '>$1,500</td>') !== false, 'Usage pace includes recorded delivery from closed agreements.');
 $selected_pace = asms_render_accounts_pace_card($summary, '2026-07');
-asms_portfolio_assert(strpos($selected_pace, '>$800</td>') !== false && strpos($selected_pace, '>$1,200</td>') === false, 'A selected completed month supplies the usage rate.');
+asms_portfolio_assert(strpos($selected_pace, '>$1,000</td>') !== false && strpos($selected_pace, '>$1,500</td>') === false, 'A selected completed month supplies the usage rate.');
 asms_portfolio_assert(strpos($selected_pace, 'data-ms-usage-rate') !== false && strpos($selected_pace, 'data-ms-nonce="test-nonce"') !== false, 'The usage selector should expose only the authenticated AJAX configuration.');
 asms_portfolio_assert(strpos($selected_pace, 'open agreements') === false, 'The Pace card should omit the open agreement summary.');
 asms_portfolio_assert(strpos($pace_html, '<tr><th scope="row">Suggested Delivery Pace</th><td>$9</td><td>$40</td><td>$480</td></tr>') !== false, 'Yearly suggested pace should annualise the monthly value.');
@@ -122,9 +122,9 @@ asms_portfolio_assert(1 === $summary['months_delivered'][12], 'Month 12 should i
 asms_portfolio_assert(0 === asms_account_agreement_age(['months_delivered' => 12, 'guidance' => 'Closed']), 'Closed agreements must not match the Month 12 filter.');
 asms_portfolio_assert(12 === asms_account_agreement_age(['months_delivered' => 12, 'guidance' => 'Decrease Pace']), 'Open Month 12 cards must match the filter.');
 asms_portfolio_assert(0 === $summary['guidance']['Closed'], 'Closed agreements should not appear in current portfolio guidance.');
-asms_portfolio_assert(1200.0 === $summary['month_actuals'][-1], 'August actuals should exclude closed agreements.');
-asms_portfolio_assert(800.0 === $summary['month_actuals'][-2], 'July actuals should exclude closed agreements.');
-asms_portfolio_assert(400.0 === $summary['month_actuals'][-3], 'June actuals should exclude closed agreements.');
+asms_portfolio_assert(1500.0 === $summary['month_actuals'][-1], 'August actuals should include closed agreements.');
+asms_portfolio_assert(1000.0 === $summary['month_actuals'][-2], 'July actuals should include closed agreements.');
+asms_portfolio_assert(500.0 === $summary['month_actuals'][-3], 'June actuals should include closed agreements.');
 asms_portfolio_assert(1 === $summary['guidance']['Increase Pace'], 'Increase Pace cards should remain in the pace summary.');
 asms_portfolio_assert(3 === $summary['guidance']['Stay the Course'], 'Stay the Course cards should remain in the pace summary.');
 
@@ -138,7 +138,7 @@ asms_portfolio_assert(false !== strpos($html, '<h3>Pace Guidance</h3>'), 'Pace-g
 asms_portfolio_assert(false !== strpos($html, '<th scope="col">Sep ’25</th>'), 'The first completed calendar month should render.');
 asms_portfolio_assert(false !== strpos($html, '<th scope="col">Aug ’26</th>'), 'The last completed calendar month should render.');
 asms_portfolio_assert(false !== strpos($html, '>No data</td>'), 'Missing months should be labelled.');
-asms_portfolio_assert(false !== strpos($html, '>$1,200</td>'), 'Monthly usage should render portfolio totals as currency.');
+asms_portfolio_assert(false !== strpos($html, '>$1,500</td>'), 'Monthly usage should render portfolio totals as currency.');
 asms_portfolio_assert(
     1 === substr_count($html, 'ms-portfolio-heatmap-compact'),
     'Only the Pace Guidance heatmap uses the compact layout.'

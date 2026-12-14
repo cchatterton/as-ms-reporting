@@ -273,6 +273,19 @@ function asms_get_accounts_summary($grouped_accounts) {
     foreach ($grouped_accounts as $group_accounts) {
         foreach ($group_accounts as $group_account) {
             $data = $group_account['data'];
+            // Historical delivery remains part of usage after an agreement closes.
+            $monthly_actuals = isset($data['monthly_actuals_by_month'])
+                && is_array($data['monthly_actuals_by_month'])
+                ? $data['monthly_actuals_by_month']
+                : [];
+
+            foreach ($monthly_actuals as $actual_month => $actual_value) {
+                $relative_month = asms_get_relative_report_month($actual_month);
+
+                if ($relative_month !== null && array_key_exists($relative_month, $summary['month_actuals']) && $actual_value !== null) {
+                    $summary['month_actuals'][$relative_month] = ($summary['month_actuals'][$relative_month] ?? 0.0) + (float) $actual_value;
+                }
+            }
             if (!asms_account_is_open($data)) {
                 continue;
             }
@@ -287,19 +300,6 @@ function asms_get_accounts_summary($grouped_accounts) {
             }
             if (isset($summary['guidance'][$data['guidance']])) {
                 $summary['guidance'][$data['guidance']]++;
-            }
-
-            $monthly_actuals = isset($data['monthly_actuals_by_month'])
-                && is_array($data['monthly_actuals_by_month'])
-                ? $data['monthly_actuals_by_month']
-                : [];
-
-            foreach ($monthly_actuals as $actual_month => $actual_value) {
-                $relative_month = asms_get_relative_report_month($actual_month);
-
-                if ($relative_month !== null && array_key_exists($relative_month, $summary['month_actuals']) && $actual_value !== null) {
-                    $summary['month_actuals'][$relative_month] = ($summary['month_actuals'][$relative_month] ?? 0.0) + (float) $actual_value;
-                }
             }
         }
     }
@@ -410,7 +410,7 @@ add_action('wp_ajax_asms_usage_rate', static function () {
     $monthly = null;
     foreach (asms_portfolio_accounts() as $account) {
         $data = asms_get_account_card_data($account->ID);
-        if (asms_account_is_open($data) && isset($data['monthly_actuals_by_month'][$month])) {
+        if (isset($data['monthly_actuals_by_month'][$month])) {
             $monthly = ($monthly ?? 0.0) + (float) $data['monthly_actuals_by_month'][$month];
         }
     }

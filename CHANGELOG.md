@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.15 - 2026-12-14
+
+- Include recorded delivery from closed agreements in Recent Monthly Usage and Usage Run Rate. Current Portfolio totals, Agreement Age and Pace Guidance still use open agreements.
+
 ## 1.9.14 - 2026-12-14
 
 - Transfer the source agreement's saved outstanding balance through equal and opposite renewal variations.
