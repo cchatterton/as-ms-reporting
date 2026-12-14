@@ -197,7 +197,9 @@ function asms_get_accounts_summary($grouped_accounts) {
             $summary['actual_to_date'] += (float) $data['actual_to_date'];
             $summary['remaining_balance'] += (float) $data['remaining_balance'];
             $summary['suggested_pace'] += (float) $data['suggested_pace'];
-            $summary['months_delivered'][$months_delivered]++;
+            if ($months_delivered !== 12 || $data['guidance'] !== 'Closed') {
+                $summary['months_delivered'][$months_delivered]++;
+            }
 
             $monthly_actuals = isset($data['monthly_actuals_by_month'])
                 && is_array($data['monthly_actuals_by_month'])

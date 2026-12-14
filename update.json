@@ -1,4 +1,4 @@
 {
-  "version": "1.8.1",
-  "body": "Extends the MS Terms background through the save controls and footer."
+  "version": "1.8.2",
+  "body": "Excludes closed agreements from Month 12 in the MS Agreement Age heatmap."
 }

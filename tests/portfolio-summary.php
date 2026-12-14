@@ -73,7 +73,7 @@ $grouped_accounts = [
         ['data' => array_merge($base_data, ['latest_month' => '2026-06', 'months_delivered' => 12])],
     ],
     '2026-05' => [
-        ['data' => array_merge($base_data, ['latest_month' => '2026-05', 'months_delivered' => 12])],
+        ['data' => array_merge($base_data, ['latest_month' => '2026-05', 'months_delivered' => 12, 'guidance' => 'Closed'])],
     ],
 ];
 
@@ -81,11 +81,14 @@ $summary = asms_get_accounts_summary($grouped_accounts);
 
 asms_portfolio_assert(1 === $summary['months_delivered'][4], 'Agreement age should count cards by delivered month.');
 asms_portfolio_assert(2 === $summary['months_delivered'][6], 'Repeated agreement ages should be aggregated.');
+asms_portfolio_assert(1 === $summary['months_delivered'][12], 'Month 12 should include the open agreement only.');
+asms_portfolio_assert(1 === $summary['guidance']['Closed'], 'Closed agreements should remain in the guidance count.');
+asms_portfolio_assert(500.0 === $summary['current_tcv'], 'Closed agreements should still contribute to portfolio totals.');
 asms_portfolio_assert(1500.0 === $summary['month_actuals'][-1], 'Month -1 should total August actuals in September.');
 asms_portfolio_assert(1000.0 === $summary['month_actuals'][-2], 'Month -2 should total July actuals in September.');
 asms_portfolio_assert(500.0 === $summary['month_actuals'][-3], 'Month -3 should total June actuals in September.');
 asms_portfolio_assert(1 === $summary['guidance']['Increase Pace'], 'Increase Pace cards should remain in the pace summary.');
-asms_portfolio_assert(4 === $summary['guidance']['Stay the Course'], 'Stay the Course cards should remain in the pace summary.');
+asms_portfolio_assert(3 === $summary['guidance']['Stay the Course'], 'Stay the Course cards should remain in the pace summary.');
 
 $html = asms_render_accounts_heatmaps($summary);
 

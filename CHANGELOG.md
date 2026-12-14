@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.8.2 - 2026-12-14
+
+- Exclude closed agreements from Month 12 in the MS Agreement Age heatmap while preserving portfolio totals.
+
 ## 1.8.1 - 2026-12-14
 
 - Extend the MS Terms admin background through the save controls and footer.
