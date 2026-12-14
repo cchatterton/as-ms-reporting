@@ -2,23 +2,23 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
     'use strict';
 
     const groups = portfolio.querySelectorAll('[data-ms-agreement-group]');
-    const buttons = portfolio.querySelectorAll('[data-ms-filter-age]');
+    const buttons = portfolio.querySelectorAll('[data-ms-filter-age], [data-ms-filter-pace]');
     const controls = portfolio.querySelector('.ms-agreement-filter-status');
     if (!controls || !buttons.length) {
         return;
     }
     const status = controls.querySelector('[role="status"]');
     const clear = controls.querySelector('button');
-    let active = '';
+    let active = null;
     let lastButton = null;
 
-    function filter(month) {
-        active = month;
+    function filter(selection) {
+        active = selection;
         let count = 0;
         groups.forEach(function (group) {
             let visible = 0;
             group.querySelectorAll('[data-ms-agreement-age]').forEach(function (card) {
-                card.hidden = month !== '' && card.dataset.msAgreementAge !== month;
+                card.hidden = Boolean(active && card.dataset[active.field] !== active.value);
                 if (!card.hidden) {
                     visible++;
                 }
@@ -27,24 +27,31 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
             count += visible;
         });
         buttons.forEach(function (button) {
-            button.setAttribute('aria-pressed', String(button.dataset.msFilterAge === month));
+            const selected = active && (active.field === 'msAgreementAge'
+                ? button.dataset.msFilterAge === active.value
+                : button.dataset.msFilterPace === active.value);
+            button.setAttribute('aria-pressed', String(Boolean(selected)));
         });
-        controls.hidden = month === '';
-        status.textContent = month === '' ? '' : 'Month ' + month + ' · ' + count + (count === 1 ? ' agreement' : ' agreements');
+        controls.hidden = !active;
+        status.textContent = active ? active.label + ' · ' + count + (count === 1 ? ' agreement' : ' agreements') : '';
     }
 
     buttons.forEach(function (button) {
         button.disabled = false;
         button.addEventListener('click', function () {
             lastButton = button;
-            filter(active === button.dataset.msFilterAge ? '' : button.dataset.msFilterAge);
-            if (active !== '') {
+            const age = button.dataset.msFilterAge;
+            const selection = age === undefined
+                ? {field: 'msPaceGuidance', value: button.dataset.msFilterPace, label: button.dataset.msFilterPace}
+                : {field: 'msAgreementAge', value: age, label: 'Month ' + age};
+            filter(active && active.field === selection.field && active.value === selection.value ? null : selection);
+            if (active) {
                 clear.focus();
             }
         });
     });
     clear.addEventListener('click', function () {
-        filter('');
+        filter(null);
         if (lastButton) {
             lastButton.focus();
         }

@@ -1,4 +1,4 @@
 {
-  "version": "1.8.3",
-  "body": "Adds a clickable month filter to the MS Agreement Age heatmap."
+  "version": "1.8.4",
+  "body": "Adds clickable Pace Guidance filters alongside the MS Agreement Age month filters."
 }

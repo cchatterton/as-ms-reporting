@@ -2,6 +2,11 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.8.4 - 2026-12-14
+
+- Click a Pace Guidance label or count to filter account cards to that guidance.
+- Use the same clear control for pace and agreement-age filters.
+
 ## 1.8.3 - 2026-12-14
 
 - Click a month or count in MS Agreement Age to filter the account cards to that age.

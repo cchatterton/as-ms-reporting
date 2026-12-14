@@ -127,7 +127,8 @@ function ms_related_accounts_shortcode() {
 
         foreach ($group_accounts as $group_account) {
             $output .= '<div class="ms-agreement-card-slot" data-ms-agreement-age="'
-                . esc_attr(asms_account_agreement_age($group_account['data'])) . '">';
+                . esc_attr(asms_account_agreement_age($group_account['data'])) . '" data-ms-pace-guidance="'
+                . esc_attr($group_account['data']['guidance']) . '">';
             $output .= asms_render_account_card(
                 $group_account['account'],
                 $group_account['data']
@@ -331,7 +332,7 @@ function asms_render_accounts_heatmaps($summary) {
         'MS Agreement Age',
         $month_counts,
         'number',
-        true
+        'age'
     );
     $output .= asms_render_accounts_heatmap_table(
         'Month Actuals',
@@ -340,7 +341,9 @@ function asms_render_accounts_heatmaps($summary) {
     );
     $output .= asms_render_accounts_heatmap_table(
         'Pace Guidance',
-        $guidance_counts
+        $guidance_counts,
+        'number',
+        'pace'
     );
     $output .= '</div>';
 
@@ -355,7 +358,7 @@ function asms_render_accounts_heatmaps($summary) {
  * @param string                   $format Value format: number or money.
  * @return string
  */
-function asms_render_accounts_heatmap_table($title, $values, $format = 'number', $filter_by_age = false) {
+function asms_render_accounts_heatmap_table($title, $values, $format = 'number', $filter = '') {
     $magnitudes = array_map('abs', $values);
     $maximum = $magnitudes ? max($magnitudes) : 0;
     $classes = [
@@ -375,8 +378,9 @@ function asms_render_accounts_heatmap_table($title, $values, $format = 'number',
     foreach ($values as $label => $value) {
         $month++;
         $output .= '<th scope="col">';
-        if ($filter_by_age) {
-            $output .= '<button type="button" class="ms-agreement-filter-button" data-ms-filter-age="' . esc_attr($month)
+        if ($filter !== '') {
+            $attribute = $filter === 'age' ? 'data-ms-filter-age' : 'data-ms-filter-pace';
+            $output .= '<button type="button" class="ms-agreement-filter-button" ' . $attribute . '="' . esc_attr($filter === 'age' ? $month : $label)
                 . '" aria-pressed="false" disabled>' . esc_html($label) . '</button>';
         } else {
             $output .= esc_html($label);
@@ -395,8 +399,9 @@ function asms_render_accounts_heatmap_table($title, $values, $format = 'number',
 
         $output .= '<td class="ms-heat-cell" style="background-color: '
             . esc_attr($background) . '">';
-        if ($filter_by_age) {
-            $output .= '<button type="button" class="ms-agreement-filter-button" data-ms-filter-age="' . esc_attr($month)
+        if ($filter !== '') {
+            $attribute = $filter === 'age' ? 'data-ms-filter-age' : 'data-ms-filter-pace';
+            $output .= '<button type="button" class="ms-agreement-filter-button" ' . $attribute . '="' . esc_attr($filter === 'age' ? $month : $label)
                 . '" aria-label="' . esc_attr('Filter ' . $label . ' agreements: ' . $display_value)
                 . '" aria-pressed="false" disabled>' . esc_html($display_value) . '</button>';
         } else {
