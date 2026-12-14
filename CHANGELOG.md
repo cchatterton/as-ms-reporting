@@ -2,6 +2,11 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.1 - 2026-12-14
+
+- Align the three Portfolio and Pace measures row by row.
+- Add annual suggested delivery pace and remove the analytics captions.
+
 ## 1.9.0 - 2026-12-14
 
 - Split portfolio analytics into Portfolio and Pace panels with Week, Month and Year rate equivalents.

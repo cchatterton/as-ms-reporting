@@ -85,11 +85,14 @@ asms_portfolio_assert(count($summary['month_actuals']) === 12 && $summary['month
 asms_portfolio_assert(abs($summary['monthly_run_rate'] - 400 / 12) < 0.0001, 'Closed TCV should be excluded from the revenue run rate.');
 asms_portfolio_assert($summary['suggested_pace'] === 40.0, 'Closed agreements should be excluded from delivery pace.');
 asms_portfolio_assert(asms_pace_period_values(25000) === [300000 / 52, 25000, 300000], 'Week and Year derive from the monthly seed.');
-asms_portfolio_assert(asms_pace_period_values(25000, false)[2] === null, 'Suggested pace has no annual estimate.');
 $explicit_zero = asms_get_accounts_summary([[['data' => array_replace($base_data, ['monthly_actuals_by_month' => ['2026-08' => 0, '2026-09' => 1000]])]]]);
 asms_portfolio_assert($explicit_zero['month_actuals'][-1] === 0.0 && !isset($explicit_zero['month_actuals'][0]), 'A recorded zero is retained and the incomplete month is excluded.');
 $pace_html = asms_render_accounts_pace_card($summary);
 asms_portfolio_assert(strpos($pace_html, 'Usage Run Rate') !== false && strpos($pace_html, '>$1,500</td>') !== false, 'Usage pace uses last completed month.');
+asms_portfolio_assert(strpos($pace_html, '<tr><th scope="row">Suggested Delivery Pace</th><td>$9</td><td>$40</td><td>$480</td></tr>') !== false, 'Yearly suggested pace should annualise the monthly value.');
+$portfolio_html = asms_render_accounts_total_card($summary);
+asms_portfolio_assert(strpos($portfolio_html, 'ms-portfolio-table-header') !== false && strpos($pace_html, '<thead>') !== false, 'Both panels reserve a header row so their three measures align.');
+asms_portfolio_assert(strpos($portfolio_html . $pace_html, 'ms-analytics-note') === false, 'The analytics panels should omit explanatory captions.');
 
 asms_portfolio_assert(1 === $summary['months_delivered'][4], 'Agreement age should count cards by delivered month.');
 asms_portfolio_assert(2 === $summary['months_delivered'][6], 'Repeated agreement ages should be aggregated.');

@@ -279,7 +279,11 @@ function asms_render_accounts_total_card($summary) {
     ];
 
     $output = '<section class="ms-summary-card ms-analytics-panel"><h2 class="ms-account-group-title">Portfolio</h2>';
-    $output .= '<table class="ms-analytics-table"><tbody>';
+    $output .= '<div class="ms-analytics-scroll"><table class="ms-analytics-table">'
+        . '<thead class="ms-portfolio-table-header"><tr>'
+        . '<th scope="col"><span class="screen-reader-text">Measure</span></th>'
+        . '<th scope="col"><span class="screen-reader-text">Value</span></th>'
+        . '</tr></thead><tbody>';
 
     foreach ($rows as $label => $value) {
         $classes = [];
@@ -296,14 +300,14 @@ function asms_render_accounts_total_card($summary) {
             . esc_html($value) . '</td></tr>';
     }
 
-    $output .= '</tbody></table><p class="ms-analytics-note">Across the agreements shown, over their contract terms.</p></section>';
+    $output .= '</tbody></table></div></section>';
 
     return $output;
 }
 
-function asms_pace_period_values($monthly, $annualise = true) {
+function asms_pace_period_values($monthly) {
     return $monthly === null ? [null, null, null] : [
-        $monthly * 12 / 52, $monthly, $annualise ? $monthly * 12 : null,
+        $monthly * 12 / 52, $monthly, $monthly * 12,
     ];
 }
 
@@ -311,7 +315,7 @@ function asms_render_accounts_pace_card($summary) {
     $rows = [
         'Revenue Run Rate' => asms_pace_period_values($summary['monthly_run_rate']),
         'Usage Run Rate' => asms_pace_period_values($summary['month_actuals'][-1]),
-        'Suggested Delivery Pace' => asms_pace_period_values($summary['suggested_pace'], false),
+        'Suggested Delivery Pace' => asms_pace_period_values($summary['suggested_pace']),
     ];
     $output = '<section class="ms-summary-card ms-analytics-panel"><h2 class="ms-account-group-title">Pace</h2>'
         . '<div class="ms-analytics-scroll"><table class="ms-analytics-table"><thead><tr>'
@@ -320,12 +324,11 @@ function asms_render_accounts_pace_card($summary) {
     foreach ($rows as $label => $values) {
         $output .= '<tr><th scope="row">' . esc_html($label) . '</th>';
         foreach ($values as $value) {
-            $empty = $label === 'Usage Run Rate' ? 'No data' : '—';
-            $output .= '<td>' . esc_html($value === null ? $empty : asms_card_money($value)) . '</td>';
+            $output .= '<td>' . esc_html($value === null ? 'No data' : asms_card_money($value)) . '</td>';
         }
         $output .= '</tr>';
     }
-    return $output . '</tbody></table></div><p class="ms-analytics-note">Revenue uses active agreements. Usage uses the last completed month. Year figures are annualised rates.</p></section>';
+    return $output . '</tbody></table></div></section>';
 }
 
 /**

@@ -1,4 +1,4 @@
 {
-  "version": "1.9.0",
-  "body": "Adds side-by-side Portfolio and Pace analytics and extends recent monthly usage to 12 completed months."
+  "version": "1.9.1",
+  "body": "Aligns Portfolio and Pace rows, adds yearly suggested delivery pace, and removes the analytics captions."
 }
