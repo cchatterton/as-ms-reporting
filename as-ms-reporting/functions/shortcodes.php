@@ -70,6 +70,16 @@ function asms_related_accounts_for_user($user_id) {
     ]);
 }
 
+function asms_portfolio_accounts() {
+    return get_posts([
+        'post_type'      => 'ms_account',
+        'post_status'    => 'publish',
+        'posts_per_page' => -1,
+        'orderby'        => 'ID',
+        'order'          => 'ASC',
+    ]);
+}
+
 function asms_single_related_report_url($accounts) {
     return count($accounts) === 1 ? (string) get_permalink(reset($accounts)) : '';
 }
@@ -95,8 +105,9 @@ function ms_related_accounts_shortcode() {
     }
 
     $accounts = asms_related_accounts_for_user(get_current_user_id());
+    $can_filter = asms_current_user_can_view_account_totals();
 
-    if (!$accounts) {
+    if (!$accounts && !$can_filter) {
         return '<p>No accounts found.</p>';
     }
 
@@ -110,9 +121,11 @@ function ms_related_accounts_shortcode() {
     }
 
     $grouped_accounts = [];
+    $card_data_by_id = [];
 
     foreach ($accounts as $account) {
         $card_data = asms_get_account_card_data($account->ID);
+        $card_data_by_id[$account->ID] = $card_data;
         $group_key = $card_data['latest_month'] ?: 'no-data';
 
         if (!isset($grouped_accounts[$group_key])) {
@@ -137,11 +150,14 @@ function ms_related_accounts_shortcode() {
         return strcmp($second, $first);
     });
 
-    $can_filter = asms_current_user_can_view_account_totals();
     $output = '<div class="ms-related-accounts">';
     if ($can_filter) {
         wp_enqueue_script('asms-agreement-filter', ASMS_PLUGIN_URL . 'scripts/asms-agreement-filter.js', [], ASMS_VERSION, true);
-        $summary = asms_get_accounts_summary($grouped_accounts);
+        $portfolio = [];
+        foreach (asms_portfolio_accounts() as $account) {
+            $portfolio[] = ['data' => $card_data_by_id[$account->ID] ?? asms_get_account_card_data($account->ID)];
+        }
+        $summary = asms_get_accounts_summary([$portfolio]);
         $usage_month = isset($_GET['ms_usage_month']) && is_string($_GET['ms_usage_month'])
             ? sanitize_text_field(wp_unslash($_GET['ms_usage_month'])) : '';
         $output .= '<section class="ms-account-group ms-account-totals-group"><div class="ms-analytics-grid">';
@@ -152,12 +168,16 @@ function ms_related_accounts_shortcode() {
             $output .= '<p>No open agreements.</p>';
         }
         $output .= asms_render_accounts_heatmaps($summary) . '</section>';
-        $search_id = wp_unique_id('ms-client-search-');
-        $output .= '<div class="ms-client-search" hidden><h2 class="ms-account-group-title"><label for="'
-            . esc_attr($search_id) . '">Search clients</label></h2><input type="search" id="'
-            . esc_attr($search_id) . '" class="ms-client-search-input" placeholder="Client name"></div>'
-            . '<div class="ms-agreement-filter-status" hidden><p role="status"></p>'
-            . '<button type="button" class="ms-clear-agreement-filter">Show all agreements</button></div>';
+        if ($accounts) {
+            $search_id = wp_unique_id('ms-client-search-');
+            $output .= '<div class="ms-client-search" hidden><h2 class="ms-account-group-title"><label for="'
+                . esc_attr($search_id) . '">Search clients</label></h2><input type="search" id="'
+                . esc_attr($search_id) . '" class="ms-client-search-input" placeholder="Client name"></div>'
+                . '<div class="ms-agreement-filter-status" hidden><p role="status"></p>'
+                . '<button type="button" class="ms-clear-agreement-filter">Show all agreements</button></div>';
+        } else {
+            $output .= '<p>No client reports assigned to you.</p>';
+        }
     }
 
     foreach ($grouped_accounts as $month => $group_accounts) {
@@ -253,20 +273,20 @@ function asms_get_accounts_summary($grouped_accounts) {
     foreach ($grouped_accounts as $group_accounts) {
         foreach ($group_accounts as $group_account) {
             $data = $group_account['data'];
+            if (!asms_account_is_open($data)) {
+                continue;
+            }
             $months_delivered = asms_account_agreement_age($data);
-
-            if (asms_account_is_open($data)) {
-                $summary['current_tcv'] += (float) $data['current_tcv'];
-                $summary['actual_to_date'] += (float) $data['actual_to_date'];
-                $summary['remaining_balance'] += (float) $data['remaining_balance'];
-                $summary['open_count']++;
-                $summary['suggested_pace'] += (float) $data['suggested_pace'];
-                if ($months_delivered > 0) {
-                    $summary['months_delivered'][$months_delivered]++;
-                }
-                if (isset($summary['guidance'][$data['guidance']])) {
-                    $summary['guidance'][$data['guidance']]++;
-                }
+            $summary['current_tcv'] += (float) $data['current_tcv'];
+            $summary['actual_to_date'] += (float) $data['actual_to_date'];
+            $summary['remaining_balance'] += (float) $data['remaining_balance'];
+            $summary['open_count']++;
+            $summary['suggested_pace'] += (float) $data['suggested_pace'];
+            if ($months_delivered > 0) {
+                $summary['months_delivered'][$months_delivered]++;
+            }
+            if (isset($summary['guidance'][$data['guidance']])) {
+                $summary['guidance'][$data['guidance']]++;
             }
 
             $monthly_actuals = isset($data['monthly_actuals_by_month'])
@@ -388,9 +408,9 @@ add_action('wp_ajax_asms_usage_rate', static function () {
         wp_send_json_error(['message' => 'Choose a completed usage month.'], 400);
     }
     $monthly = null;
-    foreach (asms_related_accounts_for_user(get_current_user_id()) as $account) {
+    foreach (asms_portfolio_accounts() as $account) {
         $data = asms_get_account_card_data($account->ID);
-        if (isset($data['monthly_actuals_by_month'][$month])) {
+        if (asms_account_is_open($data) && isset($data['monthly_actuals_by_month'][$month])) {
             $monthly = ($monthly ?? 0.0) + (float) $data['monthly_actuals_by_month'][$month];
         }
     }

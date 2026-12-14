@@ -1,4 +1,4 @@
 {
-  "version": "1.9.10",
-  "body": "Matches the client search heading to the report headings and adds space below the input."
+  "version": "1.9.11",
+  "body": "Calculates all portfolio analytics from all open published agreements regardless of viewer tile assignments."
 }
