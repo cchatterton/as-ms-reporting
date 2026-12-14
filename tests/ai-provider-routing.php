@@ -263,6 +263,10 @@ asms_test_assert('' === asms_last_month_summary(43, array_slice($rows, 1), $toda
 asms_test_assert(1 === count($asms_test_attempts), 'No AI call is made without notes.');
 
 function add_action(...$args) {}
+function get_option($key, $default) { return $GLOBALS['asms_test_terms'] ?? $default; }
+function sanitize_textarea_field($value) { return trim($value); }
+function wp_generate_uuid4() { return 'synthetic-term-id'; }
+require dirname(__DIR__) . '/as-ms-reporting/functions/terms.php';
 function asms_read_entry_rows($id) { return $GLOBALS['asms_week_rows']; }
 function asms_write_report_delta($id, $previous, $next) {
     if ($GLOBALS['asms_week_rows'] !== $previous) {
@@ -290,4 +294,32 @@ asms_test_assert(asms_process_role_job_week(42, $job) === true, 'The same week c
 $updated = array_replace($row, ['role' => 'Director', 'type' => 'Break/Fix']);
 asms_test_assert($GLOBALS['asms_week_rows'] === [$updated, $updated, $next_week, $outside], 'Only the affected week changes, without touching duplicate entries, amounts or notes.');
 
-echo "AI provider routing, monthly summary, and weekly reprocessing tests passed.\n";
+$defaults = asms_default_terms();
+$submitted = [];
+foreach ($defaults as $group => $list) {
+    foreach (array_reverse($list, true) as $id => $term) {
+        $submitted[$group][] = ['id' => $id, 'label' => $term['label'], 'definition' => $term['definition'], 'status' => 'active'];
+    }
+}
+foreach ($submitted['classifications'] as &$term) {
+    if ($term['id'] === 'Break/Fix') {
+        $term['label'] = 'Incident Resolution';
+        $term['definition'] = 'Resolve an incident or urgent defect.';
+    } elseif ($term['id'] === 'Enhancements') {
+        $term['status'] = 'retired';
+    }
+}
+unset($term);
+$submitted['classifications'][] = ['id' => '', 'label' => 'Client Enablement', 'definition' => 'Help clients adopt a workflow.', 'status' => 'active'];
+$terms = asms_validate_terms($submitted, $defaults);
+asms_test_assert(is_array($terms) && array_key_first($terms['classifications']) === 'Other', 'Terms are saved in the submitted order.');
+asms_test_assert(asms_term_label('classifications', 'Break/Fix', $terms) === 'Incident Resolution', 'Renaming keeps the historical term ID.');
+asms_test_assert(!isset(asms_active_terms('classifications', $terms)['Enhancements']), 'Retired terms are kept out of the AI choices.');
+$GLOBALS['asms_test_terms'] = $terms;
+asms_test_reset(['raiven' => '{"classifications":[{"type":"term-synthetic-term-id"}]}']);
+$result = as_ms_classify_data([$row]);
+asms_test_assert($result[0]['type'] === 'term-synthetic-term-id' && strpos($asms_test_attempts[0]['instructions'], 'Help clients adopt a workflow.') !== false, 'Saved definitions and IDs reach classification.');
+asms_test_reset(['raiven' => '{"classifications":[{"type":"Enhancements"}]}']);
+asms_test_assert(is_wp_error(as_ms_classify_data([$row])), 'Retired IDs cannot be returned for a new classification.');
+
+echo "AI provider routing, monthly summaries, weekly reprocessing, and MS Terms tests passed.\n";

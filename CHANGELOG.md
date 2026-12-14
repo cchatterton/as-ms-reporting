@@ -2,6 +2,13 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.8.0 - 2026-12-14
+
+- Add MS Terms with ordered role and classification lists, editable AI guidance, and retirement.
+- Use shared terms in account role choices, report breakdowns, and AI classification.
+- Import or export a client's People and Roles as JSON from the account editor.
+- Remove the legacy Access (User IDs CSV) field while retaining existing portal listings.
+
 ## 1.7.0 - 2026-12-14
 
 - Queue weekly reclassification for affected entries when client role assignments change.

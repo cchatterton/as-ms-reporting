@@ -1,4 +1,4 @@
 {
-  "version": "1.7.0",
-  "body": "Reprocesses affected report entries week by week after a client role change, with progress and retry in the account editor."
+  "version": "1.8.0",
+  "body": "Adds MS Terms for ordered roles and AI classifications, JSON transfer for account role assignments, and removes the legacy access field."
 }

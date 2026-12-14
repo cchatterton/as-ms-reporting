@@ -135,6 +135,93 @@
         const roleRows = roleMap.querySelector('.asms-role-rows');
         const rowTemplate = roleMap.querySelector('.asms-role-template');
         const addPerson = roleMap.querySelector('.asms-add-role');
+        if (roleMap.classList.contains('asms-people-repeater')) {
+            const fileInput = roleMap.querySelector('.asms-people-file');
+            const message = roleMap.querySelector('.asms-people-status');
+            const nameKey = function (name) {
+                return name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9\s]/g, '').trim().replace(/\s+/g, ' ');
+            };
+            roleMap.querySelector('.asms-export-people').addEventListener('click', function () {
+                const map = Object.create(null);
+                Array.from(roleRows.children).forEach(function (row) {
+                    const name = row.querySelector('input').value.trim();
+                    if (name) {
+                        map[name] = row.querySelector('select').value;
+                    }
+                });
+                const url = URL.createObjectURL(new Blob([JSON.stringify(map, null, 2)], {type: 'application/json'}));
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'ms-people-and-roles.json';
+                link.click();
+                window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+                message.textContent = 'People and roles exported.';
+            });
+            roleMap.querySelector('.asms-import-people').addEventListener('click', function () {
+                fileInput.click();
+            });
+            fileInput.addEventListener('change', async function () {
+                const file = fileInput.files[0];
+                fileInput.value = '';
+                if (!file) {
+                    return;
+                }
+                try {
+                    if (file.size > 262144) {
+                        throw new Error('Choose a JSON file under 256 KB.');
+                    }
+                    const input = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
+                    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+                        throw new Error('Choose a JSON object with person names and role values.');
+                    }
+                    const entries = Object.entries(input);
+                    const draft = rowTemplate.content.querySelector('select');
+                    const active = new Map();
+                    Array.from(draft.options).forEach(function (option) {
+                        active.set(option.value, option.value);
+                        active.set(option.text, option.value);
+                    });
+                    const current = new Map(Array.from(roleRows.children).map(function (row) {
+                        return [nameKey(row.querySelector('input').value), row];
+                    }));
+                    const seen = new Set();
+                    if (entries.length > 250 || entries.some(function ([name, role]) {
+                        const key = nameKey(name);
+                        if (!key || seen.has(key) || name.length > 160 || typeof role !== 'string' || !role.trim()) {
+                            return true;
+                        }
+                        seen.add(key);
+                        return false;
+                    })) {
+                        throw new Error('Use up to 250 people with distinct names and non-empty roles.');
+                    }
+                    let unknown = 0;
+                    entries.forEach(function ([name, role]) {
+                        let row = current.get(nameKey(name));
+                        if (!row) {
+                            const clone = rowTemplate.content.cloneNode(true);
+                            row = clone.firstElementChild;
+                            roleRows.appendChild(clone);
+                            row.querySelector('input').value = name.trim();
+                            current.set(nameKey(name), row);
+                        }
+                        const select = row.querySelector('select');
+                        if (active.has(role)) {
+                            select.value = active.get(role);
+                        } else if (select.value !== role) {
+                            unknown++;
+                            if (select.value === '') {
+                                select.value = 'Other';
+                            }
+                        }
+                    });
+                    message.textContent = 'Loaded ' + entries.length + ' assignments. Review the rows and save the account.'
+                        + (unknown ? ' ' + unknown + ' unavailable roles kept their existing choice or defaulted to Other.' : '');
+                } catch (error) {
+                    message.textContent = error instanceof SyntaxError ? 'This file does not contain valid JSON.' : error.message;
+                }
+            });
+        }
         addPerson.addEventListener('click', function () {
             const row = rowTemplate.content.cloneNode(true);
             const name = row.querySelector('input');

@@ -75,7 +75,7 @@ function asms_render_monthly_summary_tabs($post) {
 }
 
 function asms_reporting_roles() {
-    return ['Platform Owner', 'Managed Services Lead', 'Director', 'FC/TDL', 'TechOps/Dev', 'Other'];
+    return array_keys(asms_active_terms('roles'));
 }
 
 function asms_render_role_row($name, $role, $needs_review = false) {
@@ -87,7 +87,7 @@ function asms_render_role_row($name, $role, $needs_review = false) {
         . '<label><span>Name</span><input type="text" name="asms_role_name[]" value="' . esc_attr($name) . '"></label>';
     echo '<label><span>Role</span><select name="asms_role_value[]">';
     foreach ($roles as $option) {
-        echo '<option value="' . esc_attr($option) . '"' . selected($option, $role, false) . '>' . esc_html($option) . '</option>';
+        echo '<option value="' . esc_attr($option) . '"' . selected($option, $role, false) . '>' . esc_html(asms_term_label('roles', $option)) . '</option>';
     }
     echo '</select></label><button type="button" class="button-link-delete asms-remove-role" aria-label="'
         . esc_attr($name !== '' ? 'Remove ' . $name : 'Remove person') . '">Remove</button>';
@@ -174,7 +174,7 @@ add_action('add_meta_boxes', function() {
         if ($missing) {
             echo '<div class="notice notice-warning inline"><p>Import paused. Review the new people below. Leave a person as Other if that is their role. Save to retry the retained upload, or choose the CSV again and save.</p></div>';
         }
-        echo '<div class="asms-role-map"><div class="asms-role-headings" aria-hidden="true"><span>Name</span><span>Role</span></div><div class="asms-role-rows">';
+        echo '<div class="asms-role-map asms-people-repeater"><div class="asms-role-headings" aria-hidden="true"><span>Name</span><span>Role</span></div><div class="asms-role-rows">';
         foreach ($map + $missing as $name => $role) {
             if (is_string($role)) {
                 asms_render_role_row((string) $name, $role ?: 'Other', isset($missing[$name]));
@@ -182,7 +182,11 @@ add_action('add_meta_boxes', function() {
         }
         echo '</div><template class="asms-role-template">';
         asms_render_role_row('', 'Other');
-        echo '</template><div class="asms-role-actions"><button type="button" class="button asms-add-role">Add person</button></div>'
+        echo '</template><div class="asms-role-actions"><button type="button" class="button asms-add-role">Add person</button>'
+            . ' <button type="button" class="button asms-export-people">Export JSON</button>'
+            . ' <button type="button" class="button asms-import-people">Import JSON</button>'
+            . '<input type="file" accept=".json,application/json" class="asms-people-file" hidden></div>'
+            . '<p class="asms-people-status description" role="status"></p>'
             . '<input type="hidden" name="asms_role_map_complete" value="1"></div>';
 
     }, 'ms_account');
@@ -236,7 +240,7 @@ add_action('add_meta_boxes', function() {
             echo '</tr></thead><tbody>';
             foreach (array_slice($rows, 0, 25) as $row) {
                 echo '<tr>';
-                foreach ([$row['date'], $row['name'] ?? '', $row['title'] ?? '', $row['type'] ?? '', number_format_i18n($row['amount'], 2)] as $cell) {
+                foreach ([$row['date'], $row['name'] ?? '', $row['title'] ?? '', asms_term_label('classifications', $row['type'] ?? ''), number_format_i18n($row['amount'], 2)] as $cell) {
                     echo '<td>' . esc_html($cell) . '</td>';
                 }
                 echo '</tr>';
@@ -284,15 +288,6 @@ add_action('add_meta_boxes', function() {
         asms_render_variation_row();
         echo '</template><div class="asms-role-actions"><button type="button" class="button asms-add-role">Add variation</button></div>'
             . '<input type="hidden" name="asms_variations_complete" value="1"></div>';
-    }, 'ms_account');
-
-
-    add_meta_box('ms_access', 'Access (User IDs CSV)', function($p){
-
-        echo '<input class="ms-meta-field" name="ms_access_users" value="'
-            . esc_attr(get_post_meta($p->ID,'ms_access_users',true))
-            . '">';
-
     }, 'ms_account');
 
 
@@ -494,10 +489,6 @@ add_action('save_post', function($id){
         }
     }
 
-
-    if ( isset( $_POST['ms_access_users'] ) ) {
-        update_post_meta( $id, 'ms_access_users', sanitize_text_field( wp_unslash( $_POST['ms_access_users'] ) ) );
-    }
 
     if ( isset( $_POST['ms_monthly_plan'] ) ) {
         update_post_meta( $id, 'ms_monthly_plan', sanitize_text_field( wp_unslash( $_POST['ms_monthly_plan'] ) ) );

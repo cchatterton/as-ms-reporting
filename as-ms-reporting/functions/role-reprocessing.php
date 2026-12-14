@@ -75,6 +75,7 @@ function asms_save_account_roles($id, $map) {
         if ($weeks) {
             $job = [
                 'id' => wp_generate_uuid4(), 'targets' => $targets, 'weeks' => $weeks, 'done' => 0,
+                'terms' => asms_terms(),
                 'from' => $start->format('Y-m-d'), 'until' => $start->modify('+12 months')->format('Y-m-d'),
             ];
             if (!update_post_meta($id, '_asms_role_job', wp_slash($job))) {
@@ -119,7 +120,7 @@ function asms_process_role_job_week($id, $job) {
     }
     $next = $previous;
     foreach (array_chunk($changes, 25, true) as $chunk) {
-        $classified = as_ms_classify_data(array_values($chunk));
+        $classified = as_ms_classify_data(array_values($chunk), $job['terms'] ?? null);
         if (is_wp_error($classified)) {
             return new WP_Error('asms_classify_week', 'AI classification did not finish. Retry this week.');
         }

@@ -604,14 +604,8 @@ wp_localize_script(
 
 <?php
 
-$role_order = [
-    'Director',
-    'Managed Services Lead',
-    'FC/TDL',
-    'Platform Owner',
-    'TechOps/Dev',
-    'Other'
-];
+$report_terms = asms_terms();
+$role_order = asms_report_term_order('roles', array_column($data, 'role'), $report_terms);
 
 $all_roles = [];
 
@@ -627,7 +621,7 @@ foreach ($role_order as $role) {
 <?php foreach ($all_roles as $role => $_): ?>
 
 <tr>
-    <td class="label-col"><?php echo esc_html($role); ?></td>
+    <td class="label-col"><?php echo esc_html(asms_term_label('roles', $role, $report_terms)); ?></td>
 
     <?php foreach ($months as $m => $d):
 
@@ -665,17 +659,10 @@ foreach ($role_order as $role) {
 
 <?php
 
-$category_order = [
-    'Onboarding/Documentation',
-    'Consulting/Investigation',
-    'Break/Fix',
-    'Enhancements',
-    'Content/Config/Access',
-    'Outsourcing/Training',
-    'Maintenance/Optimisation',
-    'Planning/Coordination',
-    'Other'
-];
+$category_order = asms_report_term_order('classifications', array_column($data, 'type'), $report_terms);
+if (!in_array('Onboarding/Documentation', $category_order, true) && array_filter($onboarding_overrides, 'ms_has_override')) {
+    $category_order[] = 'Onboarding/Documentation';
+}
 
 $all_types = [];
 
@@ -691,7 +678,7 @@ foreach ($category_order as $type) {
 <?php foreach ($all_types as $type => $_): ?>
 
 <tr>
-    <td class="label-col"><?php echo esc_html($type); ?></td>
+    <td class="label-col"><?php echo esc_html(asms_term_label('classifications', $type, $report_terms)); ?></td>
 
     <?php
     $month_index = 1;

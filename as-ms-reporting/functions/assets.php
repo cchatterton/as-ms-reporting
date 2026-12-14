@@ -55,6 +55,11 @@ add_action( 'wp_enqueue_scripts', 'asms_enqueue_report_assets' );
  * @param string $hook_suffix Current admin page hook.
  */
 function asms_enqueue_admin_assets( $hook_suffix ) {
+	if ( $hook_suffix === ( $GLOBALS['asms_terms_screen'] ?? null ) ) {
+		wp_enqueue_style('asms-admin', ASMS_PLUGIN_URL . 'styles/as-ms-reporting-admin.css', [], ASMS_VERSION);
+		wp_enqueue_script('asms-terms', ASMS_PLUGIN_URL . 'scripts/as-ms-terms.js', [], ASMS_VERSION, true);
+		return;
+	}
 	if ( ! in_array( $hook_suffix, array( 'post.php', 'post-new.php' ), true ) ) {
 		return;
 	}
