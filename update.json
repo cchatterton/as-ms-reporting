@@ -1,4 +1,4 @@
 {
-  "version": "1.9.12",
-  "body": "Adds bottom space below the last client tile on the portfolio page."
+  "version": "1.9.13",
+  "body": "Adds a Renew button that opens a fresh account draft with People and Roles, related users, and monthly plan copied."
 }

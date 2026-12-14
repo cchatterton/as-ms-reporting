@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.13 - 2026-12-14
+
+- Add Renew to the Publish box for published accounts, opening a fresh report draft with the same name, people and roles, related users and monthly plan.
+
 ## 1.9.12 - 2026-12-14
 
 - Add 20vh of bottom padding to the client tile page.
