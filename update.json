@@ -1,4 +1,4 @@
 {
-  "version": "1.9.6",
-  "body": "Adds live client-name search and visible Measure and Value headings in Portfolio."
+  "version": "1.9.7",
+  "body": "Updates Usage Run Rate in place and removes the open-agreement summary line."
 }

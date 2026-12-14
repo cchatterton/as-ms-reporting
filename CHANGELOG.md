@@ -2,6 +2,11 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.7 - 2026-12-14
+
+- Change Usage Run Rate by AJAX without clearing client search or the card filters.
+- Remove the open-agreement summary line from Pace.
+
 ## 1.9.6 - 2026-12-14
 
 - Add case-insensitive client-name search above the account cards, with a shared reset for search, month and pace filters.

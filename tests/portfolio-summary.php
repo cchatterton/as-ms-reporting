@@ -19,7 +19,8 @@ function wp_date($format, $timestamp = null) {
 }
 
 function wp_timezone() { return new DateTimeZone('UTC'); }
-function add_query_arg($key, $value) { return '?' . rawurlencode($key) . '=' . rawurlencode($value); }
+function admin_url($path) { return '/wp-admin/' . $path; }
+function wp_create_nonce($action) { return 'test-nonce'; }
 function esc_url($value) { return esc_attr($value); }
 
 function esc_attr($value) {
@@ -97,6 +98,8 @@ $pace_html = asms_render_accounts_pace_card($summary);
 asms_portfolio_assert(strpos($pace_html, 'Usage Run Rate') !== false && strpos($pace_html, '>$1,500</td>') !== false, 'Usage pace uses last completed month.');
 $selected_pace = asms_render_accounts_pace_card($summary, '2026-07');
 asms_portfolio_assert(strpos($selected_pace, '>$1,000</td>') !== false && strpos($selected_pace, '>$1,500</td>') === false, 'A selected completed month supplies the usage rate.');
+asms_portfolio_assert(strpos($selected_pace, 'data-ms-usage-rate') !== false && strpos($selected_pace, 'data-ms-nonce="test-nonce"') !== false, 'The usage selector should expose only the authenticated AJAX configuration.');
+asms_portfolio_assert(strpos($selected_pace, 'open agreements') === false, 'The Pace card should omit the open agreement summary.');
 asms_portfolio_assert(strpos($pace_html, '<tr><th scope="row">Suggested Delivery Pace</th><td>$9</td><td>$40</td><td>$480</td></tr>') !== false, 'Yearly suggested pace should annualise the monthly value.');
 $portfolio_html = asms_render_accounts_total_card($summary);
 asms_portfolio_assert(strpos($portfolio_html, '>Portfolio</h2><div class="ms-summary-card ms-analytics-panel">') !== false, 'Portfolio heading should precede its card.');

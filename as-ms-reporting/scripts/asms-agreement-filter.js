@@ -2,9 +2,54 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
     'use strict';
 
     const usageMonth = portfolio.querySelector('.ms-usage-month');
-    if (usageMonth) {
-        usageMonth.addEventListener('change', function () {
-            window.location.assign(usageMonth.value);
+    const usageRow = portfolio.querySelector('[data-ms-usage-rate]');
+    if (usageMonth && usageRow) {
+        const cells = usageRow.querySelectorAll('td');
+        const usageStatus = portfolio.querySelector('.ms-usage-status');
+        let selected = usageMonth.value;
+        let pending = null;
+        usageMonth.addEventListener('change', async function () {
+            if (pending) {
+                pending.abort();
+            }
+            const request = new AbortController();
+            pending = request;
+            const month = usageMonth.value;
+            usageRow.setAttribute('aria-busy', 'true');
+            usageStatus.textContent = 'Updating usage…';
+            try {
+                const response = await fetch(usageMonth.dataset.msAjaxUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    signal: request.signal,
+                    body: new URLSearchParams({action: 'asms_usage_rate', nonce: usageMonth.dataset.msNonce, month: month})
+                });
+                const result = await response.json();
+                if (pending !== request) {
+                    return;
+                }
+                if (!response.ok || !result.success || !Array.isArray(result.data.values) || result.data.values.length !== cells.length) {
+                    throw new Error('Could not load that month. Try again.');
+                }
+                cells.forEach(function (cell, index) {
+                    cell.textContent = result.data.values[index];
+                });
+                selected = month;
+                usageStatus.textContent = '';
+                const url = new URL(window.location.href);
+                url.searchParams.set('ms_usage_month', month);
+                window.history.replaceState(window.history.state, '', url);
+            } catch (error) {
+                if (pending === request) {
+                    usageMonth.value = selected;
+                    usageStatus.textContent = 'Could not load that month. Try again.';
+                }
+            } finally {
+                if (pending === request) {
+                    pending = null;
+                    usageRow.removeAttribute('aria-busy');
+                }
+            }
         });
     }
 

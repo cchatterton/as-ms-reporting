@@ -53,15 +53,8 @@ function ms_require_login_shortcode() {
 
 add_shortcode('ms_require_login', 'ms_require_login_shortcode');
  
-function ms_related_accounts_shortcode() {
-
-    if (!is_user_logged_in()) {
-        return '<p>Please log in to view your accounts.</p>';
-    }
-
-    $current_user_id = get_current_user_id();
-
-    $accounts = get_posts([
+function asms_related_accounts_for_user($user_id) {
+    return get_posts([
         'post_type'      => 'ms_account',
         'post_status'    => 'publish',
         'posts_per_page' => -1,
@@ -70,11 +63,20 @@ function ms_related_accounts_shortcode() {
         'meta_query'     => [
             [
                 'key'     => 'ms_related_users',
-                'value'   => 'i:' . $current_user_id . ';',
+                'value'   => 'i:' . $user_id . ';',
                 'compare' => 'LIKE',
             ],
         ],
     ]);
+}
+
+function ms_related_accounts_shortcode() {
+
+    if (!is_user_logged_in()) {
+        return '<p>Please log in to view your accounts.</p>';
+    }
+
+    $accounts = asms_related_accounts_for_user(get_current_user_id());
 
     if (!$accounts) {
         return '<p>No accounts found.</p>';
@@ -347,13 +349,38 @@ function asms_completed_usage_months() {
     return $months;
 }
 
+function asms_usage_rate_display($monthly) {
+    return array_map(static function ($value) {
+        return $value === null ? 'No data' : asms_card_money($value);
+    }, asms_pace_period_values($monthly));
+}
+
+add_action('wp_ajax_asms_usage_rate', static function () {
+    if (!check_ajax_referer('asms_usage_rate', 'nonce', false) || !asms_current_user_can_view_account_totals()) {
+        wp_send_json_error(['message' => 'Reload the report and try again.'], 403);
+    }
+    $month = isset($_POST['month']) && is_string($_POST['month']) ? sanitize_text_field(wp_unslash($_POST['month'])) : '';
+    $months = asms_completed_usage_months();
+    if (!isset($months[$month])) {
+        wp_send_json_error(['message' => 'Choose a completed usage month.'], 400);
+    }
+    $monthly = null;
+    foreach (asms_related_accounts_for_user(get_current_user_id()) as $account) {
+        $data = asms_get_account_card_data($account->ID);
+        if (isset($data['monthly_actuals_by_month'][$month])) {
+            $monthly = ($monthly ?? 0.0) + (float) $data['monthly_actuals_by_month'][$month];
+        }
+    }
+    wp_send_json_success(['values' => asms_usage_rate_display($monthly)]);
+});
+
 function asms_render_accounts_pace_card($summary, $usage_month = '') {
     $months = asms_completed_usage_months();
     $usage_month = isset($months[$usage_month]) ? $usage_month : array_key_first($months);
     $rows = [
-        'Revenue Run Rate' => asms_pace_period_values($summary['monthly_run_rate']),
-        'Usage Run Rate' => asms_pace_period_values($summary['month_actuals'][$months[$usage_month]]),
-        'Suggested Delivery Pace' => asms_pace_period_values($summary['suggested_pace']),
+        'Revenue Run Rate' => asms_usage_rate_display($summary['monthly_run_rate']),
+        'Usage Run Rate' => asms_usage_rate_display($summary['month_actuals'][$months[$usage_month]]),
+        'Suggested Delivery Pace' => asms_usage_rate_display($summary['suggested_pace']),
     ];
     $output = '<section class="ms-analytics-section"><h2 class="ms-account-group-title">Pace</h2>'
         . '<div class="ms-summary-card ms-analytics-panel">'
@@ -361,21 +388,20 @@ function asms_render_accounts_pace_card($summary, $usage_month = '') {
         . '<th scope="col">Measure</th><th scope="col">Week</th><th scope="col">Month</th><th scope="col">Year</th>'
         . '</tr></thead><tbody>';
     foreach ($rows as $label => $values) {
-        $output .= '<tr><th scope="row">' . esc_html($label) . '</th>';
+        $output .= '<tr' . ($label === 'Usage Run Rate' ? ' data-ms-usage-rate' : '') . '><th scope="row">' . esc_html($label) . '</th>';
         foreach ($values as $value) {
-            $output .= '<td>' . esc_html($value === null ? 'No data' : asms_card_money($value)) . '</td>';
+            $output .= '<td>' . esc_html($value) . '</td>';
         }
         $output .= '</tr>';
     }
     $output .= '</tbody></table></div><div class="ms-pace-controls">';
-    $output .= '<span>' . esc_html(sprintf('%d open agreements', $summary['open_count'])) . '</span>';
-    $output .= '<label>Usage month <select class="ms-usage-month">';
+    $output .= '<label>Usage month <select class="ms-usage-month" data-ms-ajax-url="' . esc_url(admin_url('admin-ajax.php'))
+        . '" data-ms-nonce="' . esc_attr(wp_create_nonce('asms_usage_rate')) . '">';
     foreach ($months as $month => $offset) {
-        $url = add_query_arg('ms_usage_month', $month);
-        $output .= '<option value="' . esc_url($url) . '"' . ($month === $usage_month ? ' selected' : '') . '>'
+        $output .= '<option value="' . esc_attr($month) . '"' . ($month === $usage_month ? ' selected' : '') . '>'
             . esc_html($month) . '</option>';
     }
-    return $output . '</select></label><noscript><p>Change the usage month with JavaScript enabled.</p></noscript></div></div></section>';
+    return $output . '</select></label><span class="ms-usage-status" role="status"></span></div></div></section>';
 }
 
 /**
