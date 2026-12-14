@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.8 - 2026-12-14
+
+- Restore closed agreement cards in their original report-month groups while keeping Portfolio totals and Revenue Run Rate open-only.
+
 ## 1.9.7 - 2026-12-14
 
 - Change Usage Run Rate by AJAX without clearing client search or the card filters.

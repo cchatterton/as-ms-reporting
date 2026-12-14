@@ -1,4 +1,4 @@
 {
-  "version": "1.9.7",
-  "body": "Updates Usage Run Rate in place and removes the open-agreement summary line."
+  "version": "1.9.8",
+  "body": "Restores closed agreement cards in their original report-month groups and keeps Portfolio totals open-only."
 }

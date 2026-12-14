@@ -119,14 +119,6 @@ function ms_related_accounts_shortcode() {
         . '<button type="button" class="ms-clear-agreement-filter">Show all agreements</button></div>';
 
     foreach ($grouped_accounts as $month => $group_accounts) {
-        if ($can_filter) {
-            $group_accounts = array_filter($group_accounts, static function ($group_account) {
-                return asms_account_is_open($group_account['data']);
-            });
-            if (!$group_accounts) {
-                continue;
-            }
-        }
         $month_label = 'no-data' === $month
             ? 'No data available'
             : 'Report Month: ' . wp_date('F Y', strtotime($month . '-01'));
