@@ -109,12 +109,12 @@ function ms_related_accounts_shortcode() {
     });
 
     $can_filter = asms_current_user_can_view_account_totals();
-    $output = '<div class="ms-related-accounts">';
-    if ($can_filter) {
-        wp_enqueue_script('asms-agreement-filter', ASMS_PLUGIN_URL . 'scripts/asms-agreement-filter.js', [], ASMS_VERSION, true);
-        $output .= '<div class="ms-agreement-filter-status" hidden><p role="status"></p>'
-            . '<button type="button" class="ms-clear-agreement-filter">Show all agreements</button></div>';
-    }
+    wp_enqueue_script('asms-agreement-filter', ASMS_PLUGIN_URL . 'scripts/asms-agreement-filter.js', [], ASMS_VERSION, true);
+    $output = '<div class="ms-related-accounts">'
+        . '<div class="ms-client-search" hidden><label>Search clients '
+        . '<input type="search" class="ms-client-search-input" placeholder="Client name"></label></div>'
+        . '<div class="ms-agreement-filter-status" hidden><p role="status"></p>'
+        . '<button type="button" class="ms-clear-agreement-filter">Show all agreements</button></div>';
 
     foreach ($grouped_accounts as $month => $group_accounts) {
         if ($can_filter) {
@@ -136,7 +136,8 @@ function ms_related_accounts_shortcode() {
         foreach ($group_accounts as $group_account) {
             $output .= '<div class="ms-agreement-card-slot" data-ms-agreement-age="'
                 . esc_attr(asms_account_agreement_age($group_account['data'])) . '" data-ms-pace-guidance="'
-                . esc_attr($group_account['data']['guidance']) . '">';
+                . esc_attr($group_account['data']['guidance']) . '" data-ms-client-name="'
+                . esc_attr(get_the_title($group_account['account'])) . '">';
             $output .= asms_render_account_card(
                 $group_account['account'],
                 $group_account['data']
@@ -305,9 +306,9 @@ function asms_render_accounts_total_card($summary) {
     $output = '<section class="ms-analytics-section"><h2 class="ms-account-group-title">Portfolio</h2>'
         . '<div class="ms-summary-card ms-analytics-panel">';
     $output .= '<div class="ms-analytics-scroll"><table class="ms-analytics-table ms-portfolio-table">'
-        . '<thead class="ms-portfolio-table-header"><tr>'
-        . '<th scope="col"><span class="screen-reader-text">Measure</span></th>'
-        . '<th scope="col"><span class="screen-reader-text">Value</span></th>'
+        . '<thead><tr>'
+        . '<th scope="col">Measure</th>'
+        . '<th scope="col">Value</th>'
         . '</tr></thead><tbody>';
 
     foreach ($rows as $label => $value) {

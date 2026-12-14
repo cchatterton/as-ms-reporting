@@ -101,7 +101,7 @@ asms_portfolio_assert(strpos($pace_html, '<tr><th scope="row">Suggested Delivery
 $portfolio_html = asms_render_accounts_total_card($summary);
 asms_portfolio_assert(strpos($portfolio_html, '>Portfolio</h2><div class="ms-summary-card ms-analytics-panel">') !== false, 'Portfolio heading should precede its card.');
 asms_portfolio_assert(strpos($pace_html, '>Pace</h2><div class="ms-summary-card ms-analytics-panel">') !== false, 'Pace heading should precede its card.');
-asms_portfolio_assert(strpos($portfolio_html, 'ms-portfolio-table-header') !== false && strpos($pace_html, '<thead>') !== false, 'Both panels reserve a header row so their three measures align.');
+asms_portfolio_assert(strpos($portfolio_html, '<thead><tr><th scope="col">Measure</th><th scope="col">Value</th>') !== false && strpos($pace_html, '<thead>') !== false, 'Both panels have a visible header row so their three measures align.');
 asms_portfolio_assert(strpos($portfolio_html . $pace_html, 'ms-analytics-note') === false, 'The analytics panels should omit explanatory captions.');
 
 asms_portfolio_assert(1 === $summary['months_delivered'][4], 'Agreement age should count cards by delivered month.');

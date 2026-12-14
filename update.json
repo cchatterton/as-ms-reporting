@@ -1,4 +1,4 @@
 {
-  "version": "1.9.5",
-  "body": "Excludes closed agreements from current Portfolio cards and totals and reconciles Portfolio TCV with Revenue Run Rate."
+  "version": "1.9.6",
+  "body": "Adds live client-name search and visible Measure and Value headings in Portfolio."
 }

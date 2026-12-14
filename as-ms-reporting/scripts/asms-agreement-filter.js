@@ -11,9 +11,12 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
     const groups = portfolio.querySelectorAll('[data-ms-agreement-group]');
     const buttons = portfolio.querySelectorAll('[data-ms-filter-age], [data-ms-filter-pace]');
     const controls = portfolio.querySelector('.ms-agreement-filter-status');
-    if (!controls || !buttons.length) {
+    const search = portfolio.querySelector('.ms-client-search');
+    if (!controls || !search) {
         return;
     }
+    const input = search.querySelector('input');
+    search.hidden = false;
     const status = controls.querySelector('[role="status"]');
     const clear = controls.querySelector('button');
     let active = null;
@@ -21,11 +24,13 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
 
     function filter(selection) {
         active = selection;
+        const query = input.value.trim().toLocaleLowerCase();
         let count = 0;
         groups.forEach(function (group) {
             let visible = 0;
             group.querySelectorAll('[data-ms-agreement-age]').forEach(function (card) {
-                card.hidden = Boolean(active && card.dataset[active.field] !== active.value);
+                const nameMatches = card.dataset.msClientName.toLocaleLowerCase().includes(query);
+                card.hidden = !nameMatches || Boolean(active && card.dataset[active.field] !== active.value);
                 if (!card.hidden) {
                     visible++;
                 }
@@ -39,8 +44,9 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
                 : button.dataset.msFilterPace === active.value);
             button.setAttribute('aria-pressed', String(Boolean(selected)));
         });
-        controls.hidden = !active;
-        status.textContent = active ? active.label + ' · ' + count + (count === 1 ? ' agreement' : ' agreements') : '';
+        controls.hidden = !active && !query;
+        const label = active ? active.label + ' · ' : '';
+        status.textContent = controls.hidden ? '' : label + (count ? count + (count === 1 ? ' agreement' : ' agreements') : 'No matching clients.');
     }
 
     buttons.forEach(function (button) {
@@ -57,9 +63,16 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
             }
         });
     });
+    input.addEventListener('input', function () {
+        filter(active);
+    });
     clear.addEventListener('click', function () {
+        const hadSearch = input.value !== '';
+        input.value = '';
         filter(null);
-        if (lastButton) {
+        if (hadSearch || !lastButton) {
+            input.focus();
+        } else {
             lastButton.focus();
         }
     });

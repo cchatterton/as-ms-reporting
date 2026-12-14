@@ -417,11 +417,6 @@ body:has(.ms-related-accounts) {
     width: 58%;
 }
 
-.ms-related-accounts .ms-analytics-table .ms-portfolio-table-header th {
-    background: transparent;
-    border-bottom: 0;
-}
-
 .ms-pace-controls {
     display: flex;
     flex-wrap: wrap;
@@ -441,15 +436,6 @@ body:has(.ms-related-accounts) {
         grid-template-columns: 1fr;
     }
 
-    .ms-related-accounts .ms-analytics-table .ms-portfolio-table-header tr {
-        height: 0;
-    }
-
-    .ms-related-accounts .ms-analytics-table .ms-portfolio-table-header th {
-        height: 0;
-        padding: 0;
-        border: 0;
-    }
 }
 
 .ms-portfolio-heatmaps {
@@ -712,4 +698,26 @@ body:has(.ms-related-accounts) {
 
 .ms-agreement-filter-status {
     margin-block: 0.75rem;
+}
+
+.ms-client-search {
+    margin-block: 0 1rem;
+}
+
+.ms-client-search label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+}
+
+.ms-client-search input {
+    width: 100%;
+    max-width: 22rem;
+    padding: 0.5rem 0.625rem;
+    border: 0.0625rem solid var(--ms-line);
+    border-radius: 0.375rem;
+    background: #fff;
+    color: var(--ms-ink);
 }

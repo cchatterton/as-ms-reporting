@@ -2,6 +2,11 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.6 - 2026-12-14
+
+- Add case-insensitive client-name search above the account cards, with a shared reset for search, month and pace filters.
+- Show Measure and Value column headings in Portfolio.
+
 ## 1.9.5 - 2026-12-14
 
 - Use the same open agreements for the internal Portfolio cards, its contract totals and Revenue Run Rate.
