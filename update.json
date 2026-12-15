@@ -1,4 +1,4 @@
 {
-  "version": "1.9.17",
-  "body": "Aligns the usage note to the left of the Usage month selector."
+  "version": "1.9.18",
+  "body": "Shows net monthly variations beneath Recent Monthly Usage."
 }

@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.18 - 2026-12-15
+
+- Show net monthly variations across open and closed agreements beneath Recent Monthly Usage.
+
 ## 1.9.17 - 2026-12-15
 
 - Place the usage note on the left of the Usage month selector in the Pace card.

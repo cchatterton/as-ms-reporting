@@ -57,6 +57,7 @@ $base_data = [
     'suggested_pace'    => 10,
     'months_delivered'  => 4,
     'guidance'          => 'Stay the Course',
+    'monthly_variations_by_month' => ['2026-08' => 100.0, '2026-07' => -25.0, '2026-09' => 900.0],
     'monthly_actuals_by_month' => [
         '2026-06' => 100,
         '2026-07' => 200,
@@ -125,6 +126,8 @@ asms_portfolio_assert(0 === asms_account_agreement_age(['months_delivered' => 12
 asms_portfolio_assert(12 === asms_account_agreement_age(['months_delivered' => 12, 'guidance' => 'Decrease Pace']), 'Open Month 12 cards must match the filter.');
 asms_portfolio_assert(0 === $summary['guidance']['Closed'], 'Closed agreements should not appear in current portfolio guidance.');
 asms_portfolio_assert(1500.0 === $summary['month_actuals'][-1], 'August actuals should include closed agreements.');
+asms_portfolio_assert(count($summary['month_variations']) === 12 && $summary['month_variations'][-1] === 500.0, 'Variation history includes closed agreements.');
+asms_portfolio_assert($summary['month_variations'][-2] === -125.0 && $summary['month_variations'][-3] === 0.0 && !isset($summary['month_variations'][0]), 'Variation history preserves negatives and zeroes and excludes the current month.');
 asms_portfolio_assert(1000.0 === $summary['month_actuals'][-2], 'July actuals should include closed agreements.');
 asms_portfolio_assert(500.0 === $summary['month_actuals'][-3], 'June actuals should include closed agreements.');
 asms_portfolio_assert(1 === $summary['guidance']['Increase Pace'], 'Increase Pace cards should remain in the pace summary.');
@@ -136,6 +139,7 @@ asms_portfolio_assert(false !== strpos($html, '<h3>MS Agreement Age</h3>'), 'Agr
 asms_portfolio_assert(substr_count($html, 'data-ms-filter-age="12"') === 2, 'Both the Month 12 label and count should filter the cards.');
 asms_portfolio_assert(substr_count($html, 'data-ms-filter-pace="Stay the Course"') === 2, 'Both the pace label and count should filter the cards.');
 asms_portfolio_assert(false !== strpos($html, '<h3>Recent Monthly Usage</h3>'), 'The history title should render.');
+asms_portfolio_assert(strpos($html, 'Recent Monthly Usage') < strpos($html, 'Recent Monthly Variations') && strpos($html, '−$125') !== false, 'Signed variations should render below usage.');
 asms_portfolio_assert(false !== strpos($html, '<h3>Pace Guidance</h3>'), 'Pace-guidance title should render.');
 asms_portfolio_assert(false !== strpos($html, '<th scope="col">Sep ’25</th>'), 'The first completed calendar month should render.');
 asms_portfolio_assert(false !== strpos($html, '<th scope="col">Aug ’26</th>'), 'The last completed calendar month should render.');

@@ -262,6 +262,7 @@ function asms_get_accounts_summary($grouped_accounts) {
         'open_count'       => 0,
         'months_delivered'  => array_fill(0, 13, 0),
         'month_actuals'     => array_fill(-12, 12, null),
+        'month_variations'  => array_fill(-12, 12, 0.0),
         'guidance'          => [
             'Increase Pace'   => 0,
             'Stay the Course' => 0,
@@ -273,7 +274,7 @@ function asms_get_accounts_summary($grouped_accounts) {
     foreach ($grouped_accounts as $group_accounts) {
         foreach ($group_accounts as $group_account) {
             $data = $group_account['data'];
-            // Historical delivery remains part of usage after an agreement closes.
+            // Historical usage and variations include closed agreements.
             $monthly_actuals = isset($data['monthly_actuals_by_month'])
                 && is_array($data['monthly_actuals_by_month'])
                 ? $data['monthly_actuals_by_month']
@@ -284,6 +285,12 @@ function asms_get_accounts_summary($grouped_accounts) {
 
                 if ($relative_month !== null && array_key_exists($relative_month, $summary['month_actuals']) && $actual_value !== null) {
                     $summary['month_actuals'][$relative_month] = ($summary['month_actuals'][$relative_month] ?? 0.0) + (float) $actual_value;
+                }
+            }
+            foreach ($data['monthly_variations_by_month'] ?? [] as $month => $amount) {
+                $offset = asms_get_relative_report_month($month);
+                if ($offset !== null && isset($summary['month_variations'][$offset])) {
+                    $summary['month_variations'][$offset] += $amount;
                 }
             }
             if (!asms_account_is_open($data)) {
@@ -464,10 +471,12 @@ function asms_render_accounts_heatmaps($summary) {
     }
 
     $month_actual_totals = [];
+    $month_variation_totals = [];
     foreach (array_reverse(asms_completed_usage_months(), true) as $month => $offset) {
         $date = new DateTimeImmutable($month . '-01', wp_timezone());
         $label = wp_date('M ’y', $date->getTimestamp());
         $month_actual_totals[$label] = $summary['month_actuals'][$offset];
+        $month_variation_totals[$label] = $summary['month_variations'][$offset];
     }
 
     $guidance_counts = [
@@ -486,6 +495,11 @@ function asms_render_accounts_heatmaps($summary) {
     $output .= asms_render_accounts_heatmap_table(
         'Recent Monthly Usage',
         $month_actual_totals,
+        'money'
+    );
+    $output .= asms_render_accounts_heatmap_table(
+        'Recent Monthly Variations',
+        $month_variation_totals,
         'money'
     );
     $output .= asms_render_accounts_heatmap_table(
@@ -546,8 +560,10 @@ function asms_render_accounts_heatmap_table($title, $values, $format = 'number',
     foreach ($values as $label => $value) {
         $month++;
         $alpha = $maximum > 0 ? abs((float) $value) / $maximum : 0;
-        $background = 'rgba(0, 128, 0, ' . number_format($alpha, 3, '.', '') . ')';
-        $display_value = $value === null ? 'No data' : ('money' === $format ? asms_card_money($value) : $value);
+        $colour = $value < 0 ? '180, 35, 45' : '0, 128, 0';
+        $background = 'rgba(' . $colour . ', ' . number_format($alpha, 3, '.', '') . ')';
+        $display_value = $value === null ? 'No data' : ('money' === $format
+            ? ($value < 0 ? '−' . asms_card_money(abs($value)) : asms_card_money($value)) : $value);
 
         $output .= '<td class="ms-heat-cell" style="background-color: '
             . esc_attr($background) . '">';
@@ -614,15 +630,18 @@ function asms_get_account_card_data($account_id) {
         }
     }
 
+    $monthly_variations_by_month = [];
     foreach ($vars as $variation) {
         if (empty($variation['date']) || false === strtotime($variation['date'])) {
             continue;
         }
 
         $month_key = wp_date('Y-m', strtotime($variation['date']));
+        $amount = (float) ($variation['amount'] ?? 0);
+        $monthly_variations_by_month[$month_key] = ($monthly_variations_by_month[$month_key] ?? 0.0) + $amount;
 
         if (isset($months[$month_key])) {
-            $months[$month_key]['variation'] += (float) ($variation['amount'] ?? 0);
+            $months[$month_key]['variation'] += $amount;
         }
     }
 
@@ -687,6 +706,7 @@ function asms_get_account_card_data($account_id) {
         'monthly_plan'           => $plan,
         'monthly_actuals'        => $monthly_actuals,
         'monthly_actuals_by_month' => $monthly_actuals_by_month,
+        'monthly_variations_by_month' => $monthly_variations_by_month,
         'related_users'          => asms_get_external_related_users($account_id),
     ];
 }
