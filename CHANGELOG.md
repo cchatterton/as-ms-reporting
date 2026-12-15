@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.25 - 2026-12-15
+
+- Use the WordPress publication month as Month 1 of the agreement report and editor, including renewed agreements.
+
 ## 1.9.24 - 2026-12-15
 
 - Default new variation rows to the current month.

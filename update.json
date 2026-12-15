@@ -1,4 +1,4 @@
 {
-  "version": "1.9.24",
-  "body": "Defaults new variation rows to the current month."
+  "version": "1.9.25",
+  "body": "Starts each 12-month agreement report in the WordPress publication month."
 }

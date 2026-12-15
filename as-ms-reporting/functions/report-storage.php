@@ -221,7 +221,6 @@ function asms_delete_report_month($account_id, $month) {
         $wpdb->query('ROLLBACK');
         return false;
     }
-    $start = asms_report_start_month($all_rows, current_datetime(), $account_id);
     $deleted = $wpdb->query($wpdb->prepare(
         "DELETE FROM $table WHERE account_id = %d AND position > 0 AND entry_date >= %s AND entry_date < %s",
         $account_id, $first, $end
@@ -229,9 +228,6 @@ function asms_delete_report_month($account_id, $month) {
     if ($deleted === false || $wpdb->query('COMMIT') === false) {
         $wpdb->query('ROLLBACK');
         return false;
-    }
-    if ($deleted) {
-        update_post_meta($account_id, '_asms_preserved_report_start', $start->format('Y-m-d'));
     }
     $snapshot = json_decode(get_post_meta($account_id, 'ms_report_data_json', true), true);
     if (is_array($snapshot)) {

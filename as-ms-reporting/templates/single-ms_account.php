@@ -45,16 +45,15 @@ for ($i = 1; $i <= 3; $i++) {
 
 
 // ==========================
-// BUILD 12 MONTH WINDOW (FROM DATA)
+// BUILD 12 MONTH WINDOW
 // ==========================
 
 $months = [];
 $labels = [];
 
 $today = current_datetime();
-$start = asms_report_start_month($data, $today, $id);
+$start = asms_report_start_month($id, $today);
 
-// build 12 sequential months from oldest data
 for ($i = 0; $i < 12; $i++) {
 
     $key   = $start->format('Y-m');

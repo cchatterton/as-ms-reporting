@@ -755,18 +755,9 @@ function asms_last_month_summary($post_id, $rows, DateTimeImmutable $today) {
     );
 }
 
-/** Use the same 12-month window in the report and its editor. */
-function asms_report_start_month($rows, DateTimeImmutable $today, $account_id = 0) {
-    $renewal_start = $account_id ? get_post_meta($account_id, '_asms_renewal_start', true) : '';
-    if (is_string($renewal_start) && $renewal_start !== '' && asms_parse_report_date($renewal_start) === $renewal_start) {
-        return $today->modify(substr($renewal_start, 0, 7) . '-01');
-    }
-    $dates = array_filter(array_column($rows, 'date'), static function ($date) {
-        return is_string($date) && asms_parse_report_date($date) === $date;
-    });
-    $preserved = $account_id ? get_post_meta($account_id, '_asms_preserved_report_start', true) : '';
-    if (is_string($preserved) && $preserved !== '' && asms_parse_report_date($preserved) === $preserved) {
-        $dates[] = $preserved;
-    }
-    return $dates ? $today->modify(substr(min($dates), 0, 7) . '-01') : $today->modify('first day of this month');
+/** Build the report window from the WordPress publication date in site time. */
+function asms_report_start_month($account_id, DateTimeImmutable $today) {
+    $status = get_post_status($account_id);
+    $published = in_array($status, ['publish', 'future', 'private'], true) ? get_post_datetime($account_id) : false;
+    return ($published ?: $today)->modify('first day of this month')->setTime(0, 0);
 }

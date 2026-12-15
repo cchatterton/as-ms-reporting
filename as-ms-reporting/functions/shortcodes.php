@@ -618,7 +618,7 @@ function asms_get_account_card_data($account_id) {
     $latest_timestamp = $timestamps ? max($timestamps) : null;
     $latest_month = $latest_timestamp ? wp_date('Y-m', $latest_timestamp) : '';
 
-    $start = asms_report_start_month($dated_rows, current_datetime(), $account_id);
+    $start = asms_report_start_month($account_id, current_datetime());
 
     $months = [];
 
