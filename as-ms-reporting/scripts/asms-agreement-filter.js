@@ -102,6 +102,11 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
 
     buttons.forEach(function (button) {
         button.disabled = false;
+        button.closest('th, td').addEventListener('click', function (event) {
+            if (!button.contains(event.target)) {
+                button.click();
+            }
+        });
         button.addEventListener('click', function () {
             lastButton = button;
             const {msFilterAge: age, msFilterPace: pace, msFilterVariationMonth: month} = button.dataset;

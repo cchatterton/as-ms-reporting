@@ -1,4 +1,4 @@
 {
-  "version": "1.9.21",
-  "body": "Filters account tiles by month when you click a Recent Monthly Variations total."
+  "version": "1.9.22",
+  "body": "Makes the entire portfolio filter cell clickable, including the space around the text."
 }

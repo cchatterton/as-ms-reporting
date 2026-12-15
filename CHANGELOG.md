@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.22 - 2026-12-15
+
+- Make the entire portfolio filter cell clickable, including the space around the text.
+
 ## 1.9.21 - 2026-12-15
 
 - Click a Recent Monthly Variations total to show accounts with a variation in that month.

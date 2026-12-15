@@ -546,19 +546,17 @@ function asms_render_accounts_heatmap_table($title, $values, $format = 'number',
         $classes[] = 'ms-portfolio-heatmap-history';
     }
 
-    if ($filter !== '') {
-        $classes[] = 'ms-portfolio-heatmap-filterable';
-    }
     $output = '<section class="' . esc_attr(implode(' ', $classes)) . '">';
     $output .= '<h3>' . esc_html($title) . '</h3>';
     $output .= '<div class="ms-analytics-scroll"><table><thead><tr>';
 
     $attribute = 'data-ms-filter-' . $filter;
+    $filterable_header = $filter === 'age' || $filter === 'pace';
     $month = 0;
     foreach (array_keys($values) as $label) {
         $month++;
-        $output .= '<th scope="col">';
-        if ($filter === 'age' || $filter === 'pace') {
+        $output .= $filterable_header ? '<th scope="col" class="ms-heatmap-filter-cell">' : '<th scope="col">';
+        if ($filterable_header) {
             $output .= '<button type="button" class="ms-agreement-filter-button" ' . $attribute . '="' . esc_attr($filter === 'age' ? $month : $label)
                 . '" aria-pressed="false" disabled>' . esc_html($label) . '</button>';
         } else {
@@ -578,7 +576,7 @@ function asms_render_accounts_heatmap_table($title, $values, $format = 'number',
         $display_value = $value === null ? 'No data' : ('money' === $format
             ? ($value < 0 ? '−' . asms_card_money(abs($value)) : asms_card_money($value)) : $value);
 
-        $output .= '<td class="ms-heat-cell" style="background-color: '
+        $output .= '<td class="ms-heat-cell' . ($filter !== '' ? ' ms-heatmap-filter-cell' : '') . '" style="background-color: '
             . esc_attr($background) . '">';
         if ($filter !== '') {
             $filter_value = $filter_values[$label] ?? ($filter === 'age' ? $month : $label);
