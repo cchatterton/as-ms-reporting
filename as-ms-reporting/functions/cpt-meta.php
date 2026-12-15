@@ -22,17 +22,40 @@ add_action('init', function() {
 // META BOXES
 // ==========================
 
+function asms_editor_report_months($account_id, DateTimeImmutable $today, array $rows) {
+    $month = asms_report_start_month($account_id, $today, $rows);
+    $months = [];
+    for ($index = 0; $index < 12; $index++) {
+        $months[$month->format('Y-m')] = wp_date('M Y', $month->getTimestamp());
+        $month = $month->modify('+1 month');
+    }
+    return $months;
+}
+
+function asms_editor_selected_month($months, DateTimeImmutable $today, $prefer_current) {
+    $requested = isset($_GET['asms_entry_month']) && is_string($_GET['asms_entry_month'])
+        ? wp_unslash($_GET['asms_entry_month']) : '';
+    if (isset($months[$requested])) {
+        return $requested;
+    }
+    $current = $today->format('Y-m');
+    $previous = $today->modify('first day of this month')->modify('-1 month')->format('Y-m');
+    if (isset($months[$current]) && ($prefer_current || !isset($months[$previous]))) {
+        return $current;
+    }
+    return isset($months[$previous]) ? $previous : array_key_first($months);
+}
+
 function asms_render_monthly_summary_tabs($post) {
     $rows = as_ms_get_report_data($post->ID);
     $today = current_datetime();
-    $month = asms_report_start_month($post->ID, $today, $rows);
+    $months = asms_editor_report_months($post->ID, $today, $rows);
     $current = $today->format('Y-m');
     $previous = $today->modify('first day of this month')->modify('-1 month')->format('Y-m');
     $previous_summary = asms_last_month_summary($post->ID, $rows, $today);
     $summaries = [];
 
-    for ($index = 0; $index < 12; $index++) {
-        $key = $month->format('Y-m');
+    foreach ($months as $key => $label) {
         $summary = '';
         if ($key < $current) {
             $summary = $key === $previous ? $previous_summary : get_post_meta($post->ID, '_asms_summary_' . $key, true);
@@ -43,16 +66,12 @@ function asms_render_monthly_summary_tabs($post) {
             }
         }
         $summaries[$key] = [
-            'label' => wp_date('M Y', $month->getTimestamp()),
+            'label' => $label,
             'summary' => $summary,
         ];
-        $month = $month->modify('+1 month');
     }
 
-    $selected = isset($summaries[$current]) && $summaries[$current]['summary'] !== '' ? $current : $previous;
-    if (!isset($summaries[$selected])) {
-        $selected = isset($summaries[$current]) ? $current : array_key_first($summaries);
-    }
+    $selected = asms_editor_selected_month($months, $today, !empty($summaries[$current]['summary']));
     echo '<div class="asms-monthly-summaries" data-selected="' . esc_attr($selected)
         . '" data-account="' . esc_attr($post->ID) . '" data-account-title="' . esc_attr($post->post_title)
         . '" data-ajax-url="' . esc_url(admin_url('admin-ajax.php'))
@@ -273,25 +292,23 @@ add_action('add_meta_boxes', function() {
             echo '<div class="notice notice-error inline"><p>The report entries could not be migrated. The original report data is still available and the import can be retried after the issue is resolved.</p></div>';
             return;
         }
-        $month = isset($_GET['asms_entry_month']) && is_string($_GET['asms_entry_month'])
-            ? sanitize_text_field(wp_unslash($_GET['asms_entry_month'])) : '';
-        if ($month !== '' && asms_parse_report_date($month . '-01') !== $month . '-01') {
-            $month = '';
-        }
+        $today = current_datetime();
+        $report_rows = as_ms_get_report_data($p->ID);
+        $months = asms_editor_report_months($p->ID, $today, $report_rows);
+        $current_notes = asms_month_to_date_notes($report_rows, $today->format('Y-m-d'));
+        $current_summary = asms_live_month_summary($p->ID, $current_notes, '', false);
+        $month = asms_editor_selected_month($months, $today, $current_summary !== '');
         $page = isset($_GET['asms_entry_page']) && is_scalar($_GET['asms_entry_page'])
             ? min(1000000, max(1, absint($_GET['asms_entry_page']))) : 1;
         $base = get_edit_post_link($p->ID, 'raw');
-        $month_start = $month === '' ? '' : $month . '-01';
-        $month_end = $month === '' ? '' : (new DateTimeImmutable($month_start))->format('Y-m-t');
+        $month_start = $month . '-01';
+        $month_end = (new DateTimeImmutable($month_start))->format('Y-m-t');
         $rows = asms_read_entry_rows($p->ID, $month_start, $month_end, 26, ($page - 1) * 25);
-        echo '<nav class="asms-month-controls asms-entry-months" aria-label="Filter report entries by month">'
-            . '<a class="button" href="' . esc_url($base . '#ms_report_data') . '"'
-            . ($month === '' ? ' aria-current="true"' : '') . '>All dates</a>';
-        foreach (asms_report_entry_months($p->ID) as $available) {
+        echo '<nav class="asms-month-controls asms-entry-months" aria-label="Filter report entries by month">';
+        foreach ($months as $available => $label) {
             $url = add_query_arg('asms_entry_month', $available, $base) . '#ms_report_data';
-            $date = new DateTimeImmutable($available . '-01', wp_timezone());
             echo '<a class="button" href="' . esc_url($url) . '"' . ($month === $available ? ' aria-current="true"' : '') . '>'
-                . esc_html(wp_date('M Y', $date->getTimestamp())) . '</a>';
+                . esc_html($label) . '</a>';
         }
         echo '</nav>';
         if (!$rows) {
@@ -311,7 +328,7 @@ add_action('add_meta_boxes', function() {
             }
             echo '</tbody></table></div>';
         }
-        $page_url = $month === '' ? $base : add_query_arg('asms_entry_month', $month, $base);
+        $page_url = add_query_arg('asms_entry_month', $month, $base);
         if ($page > 1) {
             echo '<p><a href="' . esc_url(add_query_arg('asms_entry_page', $page - 1, $page_url) . '#ms_report_data') . '">Previous entries</a></p>';
         }

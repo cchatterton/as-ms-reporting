@@ -104,15 +104,6 @@ function asms_entry_write_columns($columns) {
     return $columns;
 }
 
-function asms_report_entry_months($account_id) {
-    global $wpdb;
-    $table = asms_entries_table();
-    return $wpdb->get_col($wpdb->prepare(
-        "SELECT DISTINCT LEFT(entry_date, 7) AS month_key FROM $table WHERE account_id = %d AND entry_date IS NOT NULL ORDER BY month_key DESC",
-        $account_id
-    ));
-}
-
 function asms_migrate_report_entries($account_id) {
     global $wpdb;
     if (asms_report_is_migrated($account_id)) {

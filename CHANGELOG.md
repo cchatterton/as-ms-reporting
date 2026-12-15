@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.29 - 2026-12-15
+
+- Use the same 12 months in the same order for Monthly AI Summaries and Report Entries, and remove All dates.
+
 ## 1.9.28 - 2026-12-15
 
 - Add a Month 13 closing variation to the editor and Pace Guidance while keeping 12 delivery months.

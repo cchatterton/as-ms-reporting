@@ -1,4 +1,4 @@
 {
-  "version": "1.9.28",
-  "body": "Supports Month 13 closing variations and shows settled balances as closed."
+  "version": "1.9.29",
+  "body": "Aligns Report Entries and Monthly AI Summaries to the same 12 months."
 }
