@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.34 - 2026-12-16
+
+- Search for related users by name or email domain and add multiple selections at once.
+
 ## 1.9.33 - 2026-12-16
 
 - Set an agreement duration from 1 to 12 months in Finance. Existing agreements default to 12 months.

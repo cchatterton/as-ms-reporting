@@ -399,59 +399,44 @@ add_action('add_meta_boxes', function() {
             ? array_values(array_unique(array_filter(array_map('absint', $selected_users))))
             : [];
 
-        // No role filter: subscribers and users at every other level are included.
+        // Query the site directory once, including subscribers.
         $users = get_users([
             'orderby' => 'display_name',
             'order'   => 'ASC',
             'fields'  => ['ID', 'display_name', 'user_email'],
         ]);
-
-        $user_select = function($selected_user_id = 0) use ($users) {
-            echo '<select class="ms-meta-field" name="ms_related_users[]">';
-            echo '<option value="">Select a user</option>';
-
-            foreach ($users as $user) {
-                $label = $user->display_name;
-
-                if ($user->user_email !== '') {
-                    $label .= ' (' . $user->user_email . ')';
-                }
-
-                echo '<option value="' . esc_attr($user->ID) . '" '
-                    . selected($selected_user_id, $user->ID, false) . '>'
-                    . esc_html($label)
-                    . '</option>';
-            }
-
-            echo '</select>';
-        };
+        $labels = [];
+        foreach ($users as $user) {
+            $labels[$user->ID] = $user->display_name . ($user->user_email !== '' ? ' (' . $user->user_email . ')' : '');
+        }
 
         echo '<input type="hidden" name="ms_related_users_present" value="1">';
-        echo '<div class="ms-related-users-rows">';
-
-        if (empty($selected_users)) {
-            $selected_users = [0];
+        echo '<ul class="ms-related-users-rows">';
+        foreach ($selected_users as $user_id) {
+            $label = $labels[$user_id] ?? get_userdata($user_id)->display_name ?? ('User #' . $user_id);
+            echo '<li class="ms-related-user-row"><span>' . esc_html($label) . '</span>'
+                . '<input type="hidden" name="ms_related_users[]" value="' . esc_attr($user_id) . '">'
+                . '<button type="button" class="button ms-remove-related-user" aria-label="'
+                . esc_attr('Remove ' . $label) . '">Remove</button></li>';
         }
-
-        foreach ($selected_users as $selected_user_id) {
-            echo '<div class="ms-related-user-row">';
-            $user_select($selected_user_id);
-            echo '<button type="button" class="button ms-remove-related-user">Remove</button>';
-            echo '</div>';
+        echo '</ul>';
+        echo '<p class="ms-related-users-empty"' . ($selected_users ? ' hidden' : '') . '>No related users.</p>';
+        echo '<div class="ms-related-user-picker" hidden>'
+            . '<label for="ms-related-user-search">Search by name or email domain</label>'
+            . '<input type="search" id="ms-related-user-search" class="ms-meta-field" autocomplete="off">'
+            . '<p class="ms-related-users-no-results" role="status" hidden>No matching users.</p>'
+            . '<ul class="ms-related-user-results" aria-label="Matching users" hidden>';
+        foreach ($labels as $user_id => $label) {
+            echo '<li><label><input type="checkbox" value="' . esc_attr($user_id) . '"> <span>'
+                . esc_html($label) . '</span></label></li>';
         }
-
-        echo '</div>';
-        echo '<button type="button" class="button ms-add-related-user">Add user</button>';
-
-        echo '<template class="ms-related-user-template">';
-        echo '<div class="ms-related-user-row">';
-        $user_select();
-        echo '<button type="button" class="button ms-remove-related-user">Remove</button>';
-        echo '</div>';
-        echo '</template>';
-
-        ?>
-        <?php
+        echo '</ul><div class="ms-related-user-actions">'
+            . '<button type="button" class="button ms-add-related-user" disabled>Add selected users</button>'
+            . '<span class="ms-related-user-status" role="status"></span></div>'
+            . '<p class="description">Update the account to save changes to related users.</p></div>';
+        echo '<template class="ms-related-user-template"><li class="ms-related-user-row"><span></span>'
+            . '<input type="hidden" name="ms_related_users[]">'
+            . '<button type="button" class="button ms-remove-related-user">Remove</button></li></template>';
 
     }, 'ms_account');
 

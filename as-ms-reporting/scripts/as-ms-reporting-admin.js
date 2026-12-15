@@ -282,30 +282,93 @@
     });
 
     const box = document.getElementById('ms_related_users');
-
-    if (!box || box.dataset.repeaterReady) {
+    const picker = box && box.querySelector('.ms-related-user-picker');
+    if (!picker) {
         return;
     }
-
-    box.dataset.repeaterReady = '1';
 
     const rows = box.querySelector('.ms-related-users-rows');
+    const empty = box.querySelector('.ms-related-users-empty');
     const template = box.querySelector('.ms-related-user-template');
-    const addButton = box.querySelector('.ms-add-related-user');
+    const search = picker.querySelector('input[type="search"]');
+    const results = picker.querySelector('.ms-related-user-results');
+    const noResults = picker.querySelector('.ms-related-users-no-results');
+    const addButton = picker.querySelector('.ms-add-related-user');
+    const status = picker.querySelector('.ms-related-user-status');
+    const options = Array.from(results.querySelectorAll('input')).map(function (input) {
+        input.checked = false;
+        const label = input.nextElementSibling.textContent;
+        return {input: input, label: label, searchText: label.toLocaleLowerCase(), row: input.closest('li')};
+    });
+    const added = new Set(Array.from(rows.querySelectorAll('input'), function (input) { return input.value; }));
+    const selected = new Set();
 
-    if (!rows || !template || !addButton) {
-        return;
+    function filterUsers() {
+        const terms = search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+        let matches = 0;
+        options.forEach(function (option) {
+            const visible = terms.length > 0 && !added.has(option.input.value)
+                && terms.every(function (term) { return option.searchText.includes(term); });
+            option.row.hidden = !visible;
+            if (visible) {
+                matches++;
+            }
+        });
+        results.hidden = matches === 0;
+        noResults.hidden = terms.length === 0 || matches > 0;
+        empty.hidden = added.size > 0;
     }
 
+    search.addEventListener('input', filterUsers);
+    search.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+        }
+    });
+    results.addEventListener('change', function (event) {
+        const input = event.target;
+        if (input.checked) {
+            selected.add(input.value);
+        } else {
+            selected.delete(input.value);
+        }
+        addButton.disabled = selected.size === 0;
+        status.textContent = selected.size ? selected.size + ' selected' : '';
+    });
     addButton.addEventListener('click', function () {
-        rows.appendChild(template.content.cloneNode(true));
+        const count = selected.size;
+        options.forEach(function (option) {
+            const id = option.input.value;
+            if (!selected.has(id) || added.has(id)) {
+                return;
+            }
+            const clone = template.content.cloneNode(true);
+            clone.querySelector('span').textContent = option.label;
+            clone.querySelector('input').value = id;
+            clone.querySelector('button').setAttribute('aria-label', 'Remove ' + option.label);
+            rows.appendChild(clone);
+            added.add(id);
+            option.input.checked = false;
+        });
+        selected.clear();
+        addButton.disabled = true;
+        filterUsers();
+        status.textContent = count + (count === 1 ? ' user added.' : ' users added.');
+        search.focus();
     });
 
     rows.addEventListener('click', function (event) {
         const removeButton = event.target.closest('.ms-remove-related-user');
-
         if (removeButton) {
-            removeButton.closest('.ms-related-user-row').remove();
+            const row = removeButton.closest('li');
+            const next = row.nextElementSibling || row.previousElementSibling;
+            added.delete(row.querySelector('input').value);
+            row.remove();
+            filterUsers();
+            status.textContent = 'User removed.';
+            (next ? next.querySelector('button') : search).focus();
         }
     });
+    filterUsers();
+    picker.hidden = false;
 }());

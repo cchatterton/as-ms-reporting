@@ -1,4 +1,4 @@
 {
-  "version": "1.9.33",
-  "body": "Supports agreement durations from 1 to 12 months in finance and portfolio reporting."
+  "version": "1.9.34",
+  "body": "Search by name or email and add multiple related users at once."
 }
