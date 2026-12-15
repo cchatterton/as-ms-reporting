@@ -36,6 +36,12 @@ check_import(asms_variations_from_rows(['2026-11-03', '2026-11-03', ''], ['0', '
 ], 'The variation editor must preserve zero, signed decimals and same-day entries.');
 check_import(asms_variations_from_rows(['2026-11-31'], ['20']) === null, 'Invalid variations must not replace stored data.');
 check_import(asms_variations_from_rows([], []) === [], 'Removing all variations must save an empty list.');
+check_import(asms_variations_from_rows(['2026-11-15', '2026-12-01'], ['-1', '0'], ['<b>Carry forward</b>', '']) === [
+    ['date' => '2026-11-15', 'amount' => -1.0, 'comment' => 'Carry forward'],
+    ['date' => '2026-12-01', 'amount' => 0.0],
+], 'Saving a comment must preserve legacy dates and signed amounts.');
+check_import(asms_variations_from_rows([''], [''], ['Unassigned comment']) === null, 'A comment without a month and amount must not be discarded silently.');
+check_import(asms_variations_from_rows(['2026-12-01'], ['1'], []) === null, 'A truncated comment field must not overwrite the saved rows.');
 $legacy = as_ms_parse_csv($paste, 1);
 check_import(count($legacy) === 1 && $legacy[0]['date'] === '2026-11-03', 'Legacy paste parsing failed.');
 $legacy[0]['type'] = 'Break/Fix';

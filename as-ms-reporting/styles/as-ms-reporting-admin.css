@@ -66,6 +66,11 @@ textarea.ms-meta-field {
     padding: 0.375rem 0.625rem;
 }
 
+.asms-variations .asms-role-headings,
+.asms-variations .asms-role-row {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.75fr) minmax(0, 1.65fr) 4rem;
+}
+
 .asms-role-headings {
     font-weight: 600;
     background: #f6f7f7;
@@ -126,7 +131,8 @@ textarea.ms-meta-field {
         display: none;
     }
 
-    .asms-role-row {
+    .asms-role-row,
+    .asms-variations .asms-role-row {
         grid-template-columns: minmax(0, 1fr) auto;
         padding-block: 0.625rem;
     }

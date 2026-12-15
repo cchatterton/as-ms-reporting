@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.23 - 2026-12-15
+
+- Edit variations with a month dropdown and an optional comment.
+
 ## 1.9.22 - 2026-12-15
 
 - Make the entire portfolio filter cell clickable, including the space around the text.

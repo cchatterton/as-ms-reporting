@@ -150,29 +150,48 @@ function asms_role_map_from_rows($names, $roles, $existing) {
     return array_column($map, 1, 0);
 }
 
-function asms_render_variation_row($date = '', $amount = '') {
-    echo '<div class="asms-role-row"><label><span>Date</span>'
-        . '<input type="date" name="asms_variation_date[]" value="' . esc_attr($date) . '"></label>'
+function asms_render_variation_row($months, $date = '', $amount = '', $comment = '') {
+    echo '<div class="asms-role-row"><label><span>Month</span>'
+        . '<select name="asms_variation_date[]"><option value="">Select month</option>';
+    foreach ($months as $month => $label) {
+        // Keep the original day when an existing variation stays in its saved month.
+        $selected = substr($date, 0, 7) === $month;
+        echo '<option value="' . esc_attr($selected ? $date : $month . '-01') . '"'
+            . selected($selected, true, false) . '>' . esc_html($label) . '</option>';
+    }
+    echo '</select></label>'
         . '<label><span>Amount</span><input type="number" step="any" name="asms_variation_amount[]" value="'
         . esc_attr($amount) . '"></label>'
+        . '<label><span>Comment</span><input type="text" name="asms_variation_comment[]" value="'
+        . esc_attr($comment) . '"></label>'
         . '<button type="button" class="button-link-delete asms-remove-role" aria-label="Remove variation">Remove</button></div>';
 }
 
-function asms_variations_from_rows($dates, $amounts) {
-    if (!is_array($dates) || !is_array($amounts) || array_keys($dates) !== array_keys($amounts)) {
+function asms_variations_from_rows($dates, $amounts, $comments = null) {
+    if (!is_array($dates) || !is_array($amounts) || array_keys($dates) !== array_keys($amounts)
+        || ($comments !== null && (!is_array($comments) || array_keys($dates) !== array_keys($comments)))) {
         return null;
     }
     $rows = [];
     foreach ($dates as $index => $date) {
         $amount = $amounts[$index];
-        if ($date === '' && $amount === '') {
+        $comment = $comments[$index] ?? '';
+        if (!is_string($comment)) {
+            return null;
+        }
+        $comment = sanitize_text_field($comment);
+        if ($date === '' && $amount === '' && $comment === '') {
             continue;
         }
         if (!is_string($date) || $date === '' || asms_parse_report_date($date) !== $date
             || !is_string($amount) || !is_numeric($amount) || !is_finite((float) $amount)) {
             return null;
         }
-        $rows[] = ['date' => $date, 'amount' => (float) $amount];
+        $row = ['date' => $date, 'amount' => (float) $amount];
+        if ($comment !== '') {
+            $row['comment'] = $comment;
+        }
+        $rows[] = $row;
     }
     return $rows;
 }
@@ -298,7 +317,7 @@ add_action('add_meta_boxes', function() {
         $raw = get_post_meta($p->ID, 'ms_variations_json', true);
         echo '<input type="hidden" name="asms_variations_revision" value="' . esc_attr(hash('sha256', $raw)) . '">';
         $variations = $raw === '' ? [] : json_decode($raw, true);
-        $dates = $amounts = [];
+        $dates = $amounts = $comments = [];
         $editable = is_array($variations);
         foreach ($editable ? $variations : [] as $row) {
             if (!is_array($row) || !is_string($row['date'] ?? null) || !is_numeric($row['amount'] ?? null)) {
@@ -307,22 +326,36 @@ add_action('add_meta_boxes', function() {
             }
             $dates[] = asms_parse_report_date($row['date']);
             $amounts[] = (string) $row['amount'];
+            $comments[] = $row['comment'] ?? '';
         }
-        if (!$editable || asms_variations_from_rows($dates, $amounts) === null) {
+        if (!$editable || count(asms_variations_from_rows($dates, $amounts, $comments) ?? []) !== count($dates)) {
             echo '<p>Review the existing variation data before using the row editor.</p>'
                 . '<textarea class="ms-meta-field" name="ms_variations_json" aria-label="Legacy variations">'
                 . esc_textarea($raw) . '</textarea>';
             return;
         }
         if (get_post_meta($p->ID, 'asms_variations_error', true)) {
-            echo '<div class="notice notice-error inline"><p>Variations were kept unchanged. Review the current rows and use a valid date and amount before saving again.</p></div>';
+            echo '<div class="notice notice-error inline"><p>Variations were kept unchanged. Review the current rows and select a month and enter a valid amount before saving again.</p></div>';
         }
-        echo '<div class="asms-role-map"><div class="asms-role-headings" aria-hidden="true"><span>Date</span><span>Amount</span></div><div class="asms-role-rows">';
+        $today = current_datetime();
+        $month = asms_report_start_month(as_ms_get_report_data($p->ID), $today, $p->ID);
+        $months = [];
+        for ($index = 0; $index < 12; $index++) {
+            $months[$month->format('Y-m')] = wp_date('F Y', $month->getTimestamp());
+            $month = $month->modify('+1 month');
+        }
+        // Include saved months outside the current report window for older agreements.
+        foreach ($dates as $date) {
+            $saved = $today->modify(substr($date, 0, 7) . '-01');
+            $months[$saved->format('Y-m')] = wp_date('F Y', $saved->getTimestamp());
+        }
+        ksort($months);
+        echo '<div class="asms-role-map asms-variations"><div class="asms-role-headings" aria-hidden="true"><span>Month</span><span>Amount</span><span>Comment</span></div><div class="asms-role-rows">';
         foreach ($dates as $index => $date) {
-            asms_render_variation_row($date, $amounts[$index]);
+            asms_render_variation_row($months, $date, $amounts[$index], $comments[$index]);
         }
         echo '</div><template class="asms-role-template">';
-        asms_render_variation_row();
+        asms_render_variation_row($months);
         echo '</template><div class="asms-role-actions"><button type="button" class="button asms-add-role">Add variation</button></div>'
             . '<input type="hidden" name="asms_variations_complete" value="1"></div>';
     }, 'ms_account');
@@ -503,7 +536,8 @@ add_action('save_post', function($id){
             ? $_POST['asms_variations_revision'] : '';
         $variations = asms_variations_from_rows(
             wp_unslash($_POST['asms_variation_date'] ?? []),
-            wp_unslash($_POST['asms_variation_amount'] ?? [])
+            wp_unslash($_POST['asms_variation_amount'] ?? []),
+            isset($_POST['asms_variation_comment']) ? wp_unslash($_POST['asms_variation_comment']) : null
         );
         $next = isset($_POST['asms_variations_complete'])
             ? ($variations === null ? false : wp_json_encode($variations))

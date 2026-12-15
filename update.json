@@ -1,4 +1,4 @@
 {
-  "version": "1.9.22",
-  "body": "Makes the entire portfolio filter cell clickable, including the space around the text."
+  "version": "1.9.23",
+  "body": "Adds a month dropdown and an optional comment to each variation."
 }
