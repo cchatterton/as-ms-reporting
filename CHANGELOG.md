@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.26 - 2026-12-15
+
+- Use matching boxed controls and abbreviated month-and-year labels in Monthly AI Summaries and Report Entries.
+
 ## 1.9.25 - 2026-12-15
 
 - Use the WordPress publication month as Month 1 of the agreement report and editor, including renewed agreements.

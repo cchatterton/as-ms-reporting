@@ -57,7 +57,7 @@ function asms_render_monthly_summary_tabs($post) {
         . '" data-account="' . esc_attr($post->ID) . '" data-account-title="' . esc_attr($post->post_title)
         . '" data-ajax-url="' . esc_url(admin_url('admin-ajax.php'))
         . '" data-delete-nonce="' . esc_attr(wp_create_nonce('asms_delete_report_month_' . $post->ID)) . '">';
-    echo '<div class="asms-summary-tabs" aria-label="Report months" hidden>';
+    echo '<div class="asms-summary-tabs asms-month-controls" aria-label="Report months" hidden>';
     foreach ($summaries as $key => $item) {
         echo '<button type="button" class="button" id="asms-tab-' . esc_attr($key)
             . '" aria-controls="asms-panel-' . esc_attr($key) . '">' . esc_html($item['label']) . '</button>';
@@ -284,13 +284,16 @@ add_action('add_meta_boxes', function() {
         $month_start = $month === '' ? '' : $month . '-01';
         $month_end = $month === '' ? '' : (new DateTimeImmutable($month_start))->format('Y-m-t');
         $rows = asms_read_entry_rows($p->ID, $month_start, $month_end, 26, ($page - 1) * 25);
-        echo '<p><a href="' . esc_url($base . '#ms_report_data') . '">All dates</a>';
+        echo '<nav class="asms-month-controls asms-entry-months" aria-label="Filter report entries by month">'
+            . '<a class="button" href="' . esc_url($base . '#ms_report_data') . '"'
+            . ($month === '' ? ' aria-current="true"' : '') . '>All dates</a>';
         foreach (asms_report_entry_months($p->ID) as $available) {
             $url = add_query_arg('asms_entry_month', $available, $base) . '#ms_report_data';
-            echo ' · <a href="' . esc_url($url) . '"' . ($month === $available ? ' aria-current="true"' : '') . '>'
-                . esc_html($available) . '</a>';
+            $date = new DateTimeImmutable($available . '-01', wp_timezone());
+            echo '<a class="button" href="' . esc_url($url) . '"' . ($month === $available ? ' aria-current="true"' : '') . '>'
+                . esc_html(wp_date('M Y', $date->getTimestamp())) . '</a>';
         }
-        echo '</p>';
+        echo '</nav>';
         if (!$rows) {
             echo $rows === null ? '<p>Report entries could not be loaded.</p>' : '<p>No entries for these dates.</p>';
         } else {
