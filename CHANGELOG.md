@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.20 - 2026-12-15
+
+- Make the full header and count cells in MS Agreement Age and Pace Guidance clickable.
+
 ## 1.9.19 - 2026-12-15
 
 - Add Delete month to Monthly AI Summaries so editors can clear that month’s timelogs, dated notes and saved AI summary, then upload the corrected data.

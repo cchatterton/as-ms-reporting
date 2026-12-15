@@ -707,7 +707,13 @@ body:has(.ms-related-accounts) {
     display: none !important;
 }
 
+.ms-portfolio-heatmap-filterable th,
+.ms-portfolio-heatmap-filterable td {
+    position: relative;
+}
+
 .ms-agreement-filter-button {
+    position: static;
     border: 0;
     padding: 0.1875rem;
     background: transparent;
@@ -716,9 +722,21 @@ body:has(.ms-related-accounts) {
     cursor: pointer;
 }
 
-.ms-agreement-filter-button:hover,
-.ms-agreement-filter-button[aria-pressed="true"] {
-    text-decoration: underline;
+/* Extend the button's hit area across the cell, even when an adjacent label wraps. */
+.ms-agreement-filter-button:not(:disabled)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.ms-agreement-filter-button:hover::after {
+    background: rgba(6, 26, 51, 0.08);
+}
+
+.ms-agreement-filter-button:focus-visible::after,
+.ms-agreement-filter-button[aria-pressed="true"]::after {
+    outline: 0.125rem solid currentColor;
+    outline-offset: -0.125rem;
 }
 
 .ms-agreement-filter-status {

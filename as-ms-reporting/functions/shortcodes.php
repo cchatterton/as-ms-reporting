@@ -536,6 +536,9 @@ function asms_render_accounts_heatmap_table($title, $values, $format = 'number',
         $classes[] = 'ms-portfolio-heatmap-history';
     }
 
+    if ($filter !== '') {
+        $classes[] = 'ms-portfolio-heatmap-filterable';
+    }
     $output = '<section class="' . esc_attr(implode(' ', $classes)) . '">';
     $output .= '<h3>' . esc_html($title) . '</h3>';
     $output .= '<div class="ms-analytics-scroll"><table><thead><tr>';
