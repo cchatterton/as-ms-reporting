@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.16 - 2026-12-15
+
+- Mark Usage Run Rate with an asterisk and explain the selected usage month below the selector.
+
 ## 1.9.15 - 2026-12-14
 
 - Include recorded delivery from closed agreements in Recent Monthly Usage and Usage Run Rate. Current Portfolio totals, Agreement Age and Pace Guidance still use open agreements.

@@ -1,4 +1,4 @@
 {
-  "version": "1.9.15",
-  "body": "Includes closed agreements in Recent Monthly Usage and Usage Run Rate."
+  "version": "1.9.16",
+  "body": "Adds a footnote to explain the selected usage month and weekly average."
 }

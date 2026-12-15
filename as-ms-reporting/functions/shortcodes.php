@@ -431,7 +431,9 @@ function asms_render_accounts_pace_card($summary, $usage_month = '') {
         . '<th scope="col">Measure</th><th scope="col">Week</th><th scope="col">Month</th><th scope="col">Year</th>'
         . '</tr></thead><tbody>';
     foreach ($rows as $label => $values) {
-        $output .= '<tr' . ($label === 'Usage Run Rate' ? ' data-ms-usage-rate' : '') . '><th scope="row">' . esc_html($label) . '</th>';
+        $is_usage = $label === 'Usage Run Rate';
+        $output .= '<tr' . ($is_usage ? ' data-ms-usage-rate' : '') . '><th scope="row">'
+            . esc_html($label . ($is_usage ? '*' : '')) . '</th>';
         foreach ($values as $value) {
             $output .= '<td>' . esc_html($value) . '</td>';
         }
@@ -444,7 +446,8 @@ function asms_render_accounts_pace_card($summary, $usage_month = '') {
         $output .= '<option value="' . esc_attr($month) . '"' . ($month === $usage_month ? ' selected' : '') . '>'
             . esc_html($month) . '</option>';
     }
-    return $output . '</select></label><span class="ms-usage-status" role="status"></span></div></div></section>';
+    return $output . '</select></label><span class="ms-usage-status" role="status"></span></div>'
+        . '<p class="ms-usage-note">* Numbers based on the Usage Month. Week usage is average from that month</p></div></section>';
 }
 
 /**
