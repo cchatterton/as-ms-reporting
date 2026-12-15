@@ -257,7 +257,7 @@ $account_finance = asms_get_account_card_data($id, $data);
             </tr>
             <?php if ($account_finance['closing_variation'] != 0.0): ?>
                 <tr>
-                    <td><?php echo esc_html('Month 13 Variation (' . (new DateTimeImmutable($account_finance['closing_month'] . '-01'))->format('M Y') . ')'); ?></td>
+                    <td>Balanced Transfered</td>
                     <td><?php echo esc_html(asms_card_money($account_finance['closing_variation'])); ?></td>
                 </tr>
             <?php endif; ?>
@@ -285,7 +285,7 @@ $account_finance = asms_get_account_card_data($id, $data);
             </tr>
             <tr>
                 <td>Guidance</td>
-                <td class="ms-guidance-result <?php echo esc_attr($account_finance['guidance']); ?>"><?php echo esc_html(asms_account_guidance_label($account_finance)); ?></td>
+                <td class="ms-guidance-result"><?php echo esc_html($account_finance['guidance']); ?></td>
             </tr>
         </table>
     </div>

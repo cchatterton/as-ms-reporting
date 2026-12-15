@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.31 - 2026-12-15
+
+- Rename the Month 13 variation row to Balanced Transfered and restore the original Guidance label.
+
 ## 1.9.30 - 2026-12-15
 
 - Show Balanced Transfered in Guidance when a Month 13 transfer clears a closed agreement’s balance.

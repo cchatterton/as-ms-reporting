@@ -122,10 +122,6 @@ asms_portfolio_assert(strpos($portfolio_html . $pace_html, 'ms-analytics-note') 
 asms_portfolio_assert(1 === $summary['months_delivered'][4], 'Agreement age should count cards by delivered month.');
 asms_portfolio_assert(2 === $summary['months_delivered'][6], 'Repeated agreement ages should be aggregated.');
 asms_portfolio_assert(1 === $summary['months_delivered'][12], 'Month 12 should include the open agreement only.');
-$settled = ['guidance' => 'Closed', 'closing_variation' => 17483.50, 'remaining_balance' => 0.0];
-asms_portfolio_assert(asms_account_guidance_label($settled) === 'Balanced Transfered' && !asms_account_is_open($settled), 'A settled transfer should have its own label and remain closed.');
-asms_portfolio_assert(asms_account_guidance_label(array_replace($settled, ['remaining_balance' => -1.0])) === 'Closed', 'An unsettled balance should retain the Closed label.');
-asms_portfolio_assert(asms_account_guidance_label(array_replace($settled, ['closing_variation' => 0.0])) === 'Closed', 'A closed agreement without a transfer should retain the Closed label.');
 asms_portfolio_assert(0 === asms_account_agreement_age(['months_delivered' => 12, 'guidance' => 'Closed']), 'Closed agreements must not match the Month 12 filter.');
 asms_portfolio_assert(12 === asms_account_agreement_age(['months_delivered' => 12, 'guidance' => 'Decrease Pace']), 'Open Month 12 cards must match the filter.');
 asms_portfolio_assert(0 === $summary['guidance']['Closed'], 'Closed agreements should not appear in current portfolio guidance.');
