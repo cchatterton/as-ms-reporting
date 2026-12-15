@@ -223,73 +223,7 @@ $current_summary = $uses_dated_notes
     ? ($show_previous ? $previous_summary : asms_live_month_summary($id, $current_notes))
     : get_post_meta($id, 'ms_current_month_ai_summary', true);
 
-$original_tcv = $plan * 12;
-
-$total_variations = 0;
-foreach ($months as $m => $d) {
-    $total_variations += $d['topup'];
-}
-
-$current_tcv = $original_tcv + $total_variations;
-
-$actual_to_date = 0;
-$months_delivered = 0;
-
-foreach ($months as $m => $d) {
-
-    $actual = $final_actuals[$m] ?? $d['actual'];
-
-    if ($actual > 0) {
-        $actual_to_date += $actual;
-        $months_delivered++;
-    }
-}
-
-$remaining_balance = $current_tcv - $actual_to_date;
-$months_remaining = max(12 - $months_delivered, 0);
-
-$suggested_pace = $months_remaining
-    ? $remaining_balance / $months_remaining
-    : 0;
-
-$current_rolling_average = $months_delivered
-    ? $actual_to_date / $months_delivered
-    : 0;
-
-$guidance = 'Stay the Course';
-
-$agreement_status = get_post_meta($id, 'ms_agreement_status', true);
-if ($agreement_status === 'closed') {
-
-    $guidance = 'Closed';
-    $suggested_pace = 0;
-
-} elseif ($remaining_balance < 0) {
-
-    // Already over TCV
-    $guidance = 'Decrease Pace';
-
-} elseif ($months_remaining <= 0 && $agreement_status !== 'open') {
-
-    // No future recovery period
-    $guidance = 'Closed';
-
-} elseif ($suggested_pace <= 0) {
-
-    // No remaining spend needed
-    $guidance = 'Decrease Pace';
-
-} elseif ($current_rolling_average > ($suggested_pace * 1.1)) {
-
-    // Current run-rate is materially above required pace
-    $guidance = 'Decrease Pace';
-
-} elseif ($current_rolling_average < ($suggested_pace * 0.9)) {
-
-    // Current run-rate is materially below required pace
-    $guidance = 'Increase Pace';
-
-}
+$account_finance = asms_get_account_card_data($id, $data);
 
 ?>
 
@@ -319,33 +253,39 @@ if ($agreement_status === 'closed') {
         <table class="ms-guidance-table">
             <tr>
                 <td>Current TCV</td>
-                <td>$<?php echo ms_money($current_tcv); ?></td>
+                <td>$<?php echo ms_money($account_finance['current_tcv']); ?></td>
             </tr>
+            <?php if ($account_finance['closing_variation'] != 0.0): ?>
+                <tr>
+                    <td><?php echo esc_html('Month 13 Variation (' . (new DateTimeImmutable($account_finance['closing_month'] . '-01'))->format('M Y') . ')'); ?></td>
+                    <td><?php echo esc_html(asms_card_money($account_finance['closing_variation'])); ?></td>
+                </tr>
+            <?php endif; ?>
             <tr>
                 <td>Actual to Date</td>
-                <td>$<?php echo ms_money($actual_to_date); ?></td>
+                <td>$<?php echo ms_money($account_finance['actual_to_date']); ?></td>
             </tr>
             <tr>
                 <td>Remaining Balance</td>
-                <td class="<?php echo $remaining_balance < 0 ? 'ms-negative' : ''; ?>">
-                    $<?php echo ms_money($remaining_balance); ?>
+                <td class="<?php echo $account_finance['remaining_balance'] < 0 ? 'ms-negative' : ''; ?>">
+                    $<?php echo number_format($account_finance['remaining_balance'], 0); ?>
                 </td>
             </tr>
             <tr>
                 <td>Months Delivered</td>
-                <td><?php echo esc_html($months_delivered); ?> of 12</td>
+                <td><?php echo esc_html($account_finance['months_delivered']); ?> of 12</td>
             </tr>
             <tr>
                 <td>Suggested Monthly Pace</td>
-                <td>$<?php echo ms_money($suggested_pace); ?></td>
+                <td>$<?php echo number_format($account_finance['suggested_pace'], 0); ?></td>
             </tr>
             <tr>
                 <td>Current Rolling Average</td>
-                <td>$<?php echo ms_money($current_rolling_average); ?></td>
+                <td>$<?php echo ms_money($account_finance['current_rolling_average']); ?></td>
             </tr>
             <tr>
                 <td>Guidance</td>
-                <td class="ms-guidance-result"><?php echo esc_html($guidance); ?></td>
+                <td class="ms-guidance-result"><?php echo esc_html($account_finance['guidance']); ?></td>
             </tr>
         </table>
     </div>

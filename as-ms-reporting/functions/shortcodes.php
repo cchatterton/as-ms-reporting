@@ -599,10 +599,11 @@ function asms_render_accounts_heatmap_table($title, $values, $format = 'number',
  * Calculate the pace data shown on an account card.
  *
  * @param int $account_id Account post ID.
+ * @param array|null $data Report entries, if already loaded.
  * @return array<string, mixed>
  */
-function asms_get_account_card_data($account_id) {
-    $data = as_ms_get_report_data($account_id);
+function asms_get_account_card_data($account_id, $data = null) {
+    $data = $data ?? as_ms_get_report_data($account_id);
     $plan = (float) get_post_meta($account_id, 'ms_monthly_plan', true);
     $vars = json_decode(get_post_meta($account_id, 'ms_variations_json', true), true);
     $vars = is_array($vars) ? $vars : [];
@@ -686,20 +687,27 @@ function asms_get_account_card_data($account_id) {
         $total_variations += $month['variation'];
     }
 
-    $current_tcv = ($plan * 12) + $total_variations;
+    // The month after the service term accepts closing variations only.
+    $closing_month = $start->format('Y-m');
+    $closing_variation = $monthly_variations_by_month[$closing_month] ?? 0.0;
+    $current_tcv = ($plan * 12) + $total_variations + $closing_variation;
     $remaining_balance = $current_tcv - $actual_to_date;
+    if ($closing_variation != 0.0) {
+        $remaining_balance = round($remaining_balance, 2);
+    }
     $months_remaining = max(12 - $months_delivered, 0);
     $suggested_pace = $months_remaining ? $remaining_balance / $months_remaining : 0;
     $current_rolling_average = $months_delivered ? $actual_to_date / $months_delivered : 0;
     $guidance = 'Stay the Course';
 
     $agreement_status = get_post_meta($account_id, 'ms_agreement_status', true);
-    if ($agreement_status === 'closed') {
+    $settled = $closing_variation != 0.0 && $remaining_balance == 0.0;
+    if ($agreement_status === 'closed' || ($agreement_status !== 'open' && $settled)) {
         $guidance = 'Closed';
         $suggested_pace = 0;
     } elseif ($remaining_balance < 0) {
         $guidance = 'Decrease Pace';
-    } elseif ($months_remaining <= 0 && $agreement_status !== 'open') {
+    } elseif ($months_remaining <= 0 && $agreement_status !== 'open' && $closing_variation == 0.0) {
         $guidance = 'Closed';
     } elseif ($suggested_pace <= 0) {
         $guidance = 'Decrease Pace';
@@ -712,6 +720,8 @@ function asms_get_account_card_data($account_id) {
     return [
         'latest_month'           => $latest_month,
         'current_tcv'            => $current_tcv,
+        'closing_month'          => $closing_month,
+        'closing_variation'      => $closing_variation,
         'actual_to_date'         => $actual_to_date,
         'remaining_balance'      => $remaining_balance,
         'months_delivered'       => $months_delivered,

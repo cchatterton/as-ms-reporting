@@ -1,4 +1,4 @@
 {
-  "version": "1.9.27",
-  "body": "Starts the 12-month report in the earlier of the publication month and the first imported entry month."
+  "version": "1.9.28",
+  "body": "Supports Month 13 closing variations and shows settled balances as closed."
 }

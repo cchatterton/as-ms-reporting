@@ -2,6 +2,11 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.28 - 2026-12-15
+
+- Add a Month 13 closing variation to the editor and Pace Guidance while keeping 12 delivery months.
+- Book new renewal closing transfers in Month 13 and show a settled automatic-status agreement as Closed.
+
 ## 1.9.27 - 2026-12-15
 
 - Start the 12-month agreement report in the earlier of the publication month and the first imported entry month.

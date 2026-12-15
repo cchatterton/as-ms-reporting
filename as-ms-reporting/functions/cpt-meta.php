@@ -353,6 +353,7 @@ add_action('add_meta_boxes', function() {
             $months[$month->format('Y-m')] = wp_date('F Y', $month->getTimestamp());
             $month = $month->modify('+1 month');
         }
+        $closing_month = $month->format('Y-m');
         // Include saved months outside the current report window for older agreements.
         foreach ($dates as $date) {
             $saved = $today->modify(substr($date, 0, 7) . '-01');
@@ -360,6 +361,7 @@ add_action('add_meta_boxes', function() {
         }
         $current_month = $today->format('Y-m');
         $months[$current_month] = wp_date('F Y', $today->getTimestamp());
+        $months[$closing_month] = wp_date('F Y', $month->getTimestamp()) . ' (Month 13)';
         ksort($months);
         echo '<div class="asms-role-map asms-variations"><div class="asms-role-headings" aria-hidden="true"><span>Month</span><span>Amount</span><span>Comment</span></div><div class="asms-role-rows">';
         foreach ($dates as $index => $date) {
