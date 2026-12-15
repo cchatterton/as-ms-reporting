@@ -25,7 +25,7 @@ add_action('init', function() {
 function asms_render_monthly_summary_tabs($post) {
     $rows = as_ms_get_report_data($post->ID);
     $today = current_datetime();
-    $month = asms_report_start_month($post->ID, $today);
+    $month = asms_report_start_month($post->ID, $today, $rows);
     $current = $today->format('Y-m');
     $previous = $today->modify('first day of this month')->modify('-1 month')->format('Y-m');
     $previous_summary = asms_last_month_summary($post->ID, $rows, $today);
@@ -95,7 +95,7 @@ add_action('wp_ajax_asms_delete_report_month', function () {
         wp_send_json_error('This account is being updated. Try again in a moment.', 409);
     }
     try {
-        $start = asms_report_start_month($id, current_datetime());
+        $start = asms_report_start_month($id, current_datetime(), as_ms_get_report_data($id));
         $in_report = $month >= $start->format('Y-m') && $month < $start->modify('+12 months')->format('Y-m');
         $deleted = $in_report ? asms_delete_report_month($id, $month) : false;
     } finally {
@@ -347,7 +347,7 @@ add_action('add_meta_boxes', function() {
             echo '<div class="notice notice-error inline"><p>Variations were kept unchanged. Review the current rows and select a month and enter a valid amount before saving again.</p></div>';
         }
         $today = current_datetime();
-        $month = asms_report_start_month($p->ID, $today);
+        $month = asms_report_start_month($p->ID, $today, as_ms_get_report_data($p->ID));
         $months = [];
         for ($index = 0; $index < 12; $index++) {
             $months[$month->format('Y-m')] = wp_date('F Y', $month->getTimestamp());

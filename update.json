@@ -1,4 +1,4 @@
 {
-  "version": "1.9.26",
-  "body": "Matches the Report Entries month controls to Monthly AI Summaries."
+  "version": "1.9.27",
+  "body": "Starts the 12-month report in the earlier of the publication month and the first imported entry month."
 }

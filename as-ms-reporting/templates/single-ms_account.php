@@ -52,7 +52,7 @@ $months = [];
 $labels = [];
 
 $today = current_datetime();
-$start = asms_report_start_month($id, $today);
+$start = asms_report_start_month($id, $today, $data);
 
 for ($i = 0; $i < 12; $i++) {
 

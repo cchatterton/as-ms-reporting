@@ -755,9 +755,17 @@ function asms_last_month_summary($post_id, $rows, DateTimeImmutable $today) {
     );
 }
 
-/** Build the report window from the WordPress publication date in site time. */
-function asms_report_start_month($account_id, DateTimeImmutable $today) {
+/** Start the report in the earlier of the publication month and the first entry month. */
+function asms_report_start_month($account_id, DateTimeImmutable $today, array $rows) {
     $status = get_post_status($account_id);
     $published = in_array($status, ['publish', 'future', 'private'], true) ? get_post_datetime($account_id) : false;
-    return ($published ?: $today)->modify('first day of this month')->setTime(0, 0);
+    $first = $published ? $published->format('Y-m-d') : '';
+    foreach (array_column($rows, 'date') as $date) {
+        if (is_string($date) && $date !== '' && ($first === '' || $date < $first)
+            && asms_parse_report_date($date) === $date) {
+            $first = $date;
+        }
+    }
+    return $first === '' ? $today->modify('first day of this month')->setTime(0, 0)
+        : $today->modify(substr($first, 0, 7) . '-01')->setTime(0, 0);
 }

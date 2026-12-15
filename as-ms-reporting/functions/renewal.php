@@ -71,7 +71,7 @@ function asms_create_renewal($source) {
             return new WP_Error('asms_renewal_balance', 'The account balance is invalid.');
         }
         $today = current_datetime();
-        $start = asms_report_start_month($id, $today);
+        $start = asms_report_start_month($id, $today, as_ms_get_report_data($id));
         $source_month = min($start->modify('+11 months')->format('Y-m'), max($start->format('Y-m'), $today->format('Y-m')));
         $destination_date = $today->format('Y-m-01');
         $meta = ['_asms_renewal_source' => $id];

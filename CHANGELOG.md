@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.27 - 2026-12-15
+
+- Start the 12-month agreement report in the earlier of the publication month and the first imported entry month.
+
 ## 1.9.26 - 2026-12-15
 
 - Use matching boxed controls and abbreviated month-and-year labels in Monthly AI Summaries and Report Entries.

@@ -255,8 +255,13 @@ $today = new DateTimeImmutable('2026-12-14', new DateTimeZone('Australia/Sydney'
 $rows = [['date' => '2026-11-24', 'notes' => 'November work'], ['date' => '2026-12-05', 'notes' => 'December work']];
 function get_post_status($id) { return $id === 42 ? 'publish' : 'draft'; }
 function get_post_datetime($id) { return new DateTimeImmutable('2026-10-31 23:55:00', new DateTimeZone('Australia/Sydney')); }
-asms_test_assert('2026-10-01' === asms_report_start_month(42, $today)->format('Y-m-d'), 'A published report starts on the first day of its publication month.');
-asms_test_assert('2026-12-01' === asms_report_start_month(43, $today)->format('Y-m-d'), 'A draft previews the current month before publication.');
+asms_test_assert('2026-10-01' === asms_report_start_month(42, $today, $rows)->format('Y-m-d'), 'Publication wins when it predates imported entries.');
+asms_test_assert('2026-09-01' === asms_report_start_month(42, $today, array_merge($rows, [
+    ['date' => 'invalid'], ['date' => '2026-09-20'],
+]))->format('Y-m-d'), 'An earlier valid entry wins even if imported out of order.');
+asms_test_assert('2026-10-01' === asms_report_start_month(42, $today, [])->format('Y-m-d'), 'An empty published account starts in its publication month.');
+asms_test_assert('2026-11-01' === asms_report_start_month(43, $today, $rows)->format('Y-m-d'), 'A draft with entries starts in the first entry month.');
+asms_test_assert('2026-12-01' === asms_report_start_month(43, $today, [])->format('Y-m-d'), 'An empty draft previews the current month before publication.');
 asms_test_assert("November's saved summary" === asms_last_month_summary(42, $rows, $today), 'Last month is generated if missing.');
 asms_test_assert("November's saved summary" === get_post_meta(42, '_asms_summary_2026-11', true), 'The completed-month summary is stored on the account.');
 $GLOBALS['asms_test_transients'] = [];
