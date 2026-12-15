@@ -106,6 +106,7 @@ asms_portfolio_assert($explicit_zero['month_actuals'][-1] === 0.0 && !isset($exp
 $pace_html = asms_render_accounts_pace_card($summary);
 asms_portfolio_assert(strpos($pace_html, 'Usage Run Rate') !== false && strpos($pace_html, '>$1,500</td>') !== false, 'Usage pace includes recorded delivery from closed agreements.');
 asms_portfolio_assert(strpos($pace_html, 'Usage Run Rate*</th>') !== false && strpos($pace_html, '* Numbers based on the Usage Month. Week usage is average from that month') !== false, 'The usage measure should have a matching footnote.');
+asms_portfolio_assert(strpos($pace_html, '<div class="ms-pace-controls"><p class="ms-usage-note">') !== false && strpos($pace_html, '</p><label>Usage month') !== false, 'The note and selector should share a row with the note first.');
 $selected_pace = asms_render_accounts_pace_card($summary, '2026-07');
 asms_portfolio_assert(strpos($selected_pace, '>$1,000</td>') !== false && strpos($selected_pace, '>$1,500</td>') === false, 'A selected completed month supplies the usage rate.');
 asms_portfolio_assert(strpos($selected_pace, 'data-ms-usage-rate') !== false && strpos($selected_pace, 'data-ms-nonce="test-nonce"') !== false, 'The usage selector should expose only the authenticated AJAX configuration.');

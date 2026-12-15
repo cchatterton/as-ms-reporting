@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.17 - 2026-12-15
+
+- Place the usage note on the left of the Usage month selector in the Pace card.
+
 ## 1.9.16 - 2026-12-15
 
 - Mark Usage Run Rate with an asterisk and explain the selected usage month below the selector.

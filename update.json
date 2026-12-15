@@ -1,4 +1,4 @@
 {
-  "version": "1.9.16",
-  "body": "Adds a footnote to explain the selected usage month and weekly average."
+  "version": "1.9.17",
+  "body": "Aligns the usage note to the left of the Usage month selector."
 }

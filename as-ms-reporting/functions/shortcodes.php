@@ -439,15 +439,15 @@ function asms_render_accounts_pace_card($summary, $usage_month = '') {
         }
         $output .= '</tr>';
     }
-    $output .= '</tbody></table></div><div class="ms-pace-controls">';
+    $output .= '</tbody></table></div><div class="ms-pace-controls">'
+        . '<p class="ms-usage-note">* Numbers based on the Usage Month. Week usage is average from that month</p>';
     $output .= '<label>Usage month <select class="ms-usage-month" data-ms-ajax-url="' . esc_url(admin_url('admin-ajax.php'))
         . '" data-ms-nonce="' . esc_attr(wp_create_nonce('asms_usage_rate')) . '">';
     foreach ($months as $month => $offset) {
         $output .= '<option value="' . esc_attr($month) . '"' . ($month === $usage_month ? ' selected' : '') . '>'
             . esc_html($month) . '</option>';
     }
-    return $output . '</select></label><span class="ms-usage-status" role="status"></span></div>'
-        . '<p class="ms-usage-note">* Numbers based on the Usage Month. Week usage is average from that month</p></div></section>';
+    return $output . '</select></label><span class="ms-usage-status" role="status"></span></div></div></section>';
 }
 
 /**
