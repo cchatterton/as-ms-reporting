@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.19 - 2026-12-15
+
+- Add Delete month to Monthly AI Summaries so editors can clear that month’s timelogs, dated notes and saved AI summary, then upload the corrected data.
+
 ## 1.9.18 - 2026-12-15
 
 - Show net monthly variations across open and closed agreements beneath Recent Monthly Usage.

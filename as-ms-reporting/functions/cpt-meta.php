@@ -53,7 +53,10 @@ function asms_render_monthly_summary_tabs($post) {
     if (!isset($summaries[$selected])) {
         $selected = isset($summaries[$current]) ? $current : array_key_first($summaries);
     }
-    echo '<div class="asms-monthly-summaries" data-selected="' . esc_attr($selected) . '">';
+    echo '<div class="asms-monthly-summaries" data-selected="' . esc_attr($selected)
+        . '" data-account="' . esc_attr($post->ID) . '" data-account-title="' . esc_attr($post->post_title)
+        . '" data-ajax-url="' . esc_url(admin_url('admin-ajax.php'))
+        . '" data-delete-nonce="' . esc_attr(wp_create_nonce('asms_delete_report_month_' . $post->ID)) . '">';
     echo '<div class="asms-summary-tabs" aria-label="Report months" hidden>';
     foreach ($summaries as $key => $item) {
         echo '<button type="button" class="button" id="asms-tab-' . esc_attr($key)
@@ -63,16 +66,49 @@ function asms_render_monthly_summary_tabs($post) {
     foreach ($summaries as $key => $item) {
         echo '<section id="asms-panel-' . esc_attr($key) . '" aria-labelledby="asms-tab-' . esc_attr($key) . '">';
         echo '<h3>' . esc_html($item['label']) . '</h3>';
+        echo '<div class="asms-summary-content">';
         echo $item['summary'] !== '' ? wpautop(esc_html($item['summary'])) : '<p>No summary for this month.</p>';
+        echo '</div>';
         echo '</section>';
     }
-    echo '</div>';
-
     $legacy = get_post_meta($post->ID, 'ms_current_month_ai_summary', true);
     echo '<details><summary>Legacy manual summary</summary>'
         . '<textarea class="ms-meta-field" name="ms_current_month_ai_summary" aria-label="Legacy manual summary">'
         . esc_textarea($legacy) . '</textarea></details>';
+    echo '<p class="asms-month-actions" hidden><button type="button" class="button-link button-link-delete asms-delete-month">Delete month</button>'
+        . ' <span class="asms-delete-month-status" role="status"></span></p></div>';
 }
+
+add_action('wp_ajax_asms_delete_report_month', function () {
+    $id = (int) ($_POST['account'] ?? 0);
+    if (get_post_type($id) !== 'ms_account' || !current_user_can('edit_post', $id)
+        || !check_ajax_referer('asms_delete_report_month_' . $id, 'nonce', false)) {
+        wp_send_json_error('You do not have permission to delete this month.', 403);
+    }
+    $month = $_POST['month'] ?? '';
+    if (!is_string($month) || !preg_match('/^[0-9]{4}-[0-9]{2}$/D', $month)
+        || asms_parse_report_date($month . '-01') !== $month . '-01') {
+        wp_send_json_error('Select a valid report month.', 400);
+    }
+    $lock = asms_role_job_lock($id);
+    if ($lock === '') {
+        wp_send_json_error('This account is being updated. Try again in a moment.', 409);
+    }
+    try {
+        $start = asms_report_start_month(as_ms_get_report_data($id), current_datetime(), $id);
+        $in_report = $month >= $start->format('Y-m') && $month < $start->modify('+12 months')->format('Y-m');
+        $deleted = $in_report ? asms_delete_report_month($id, $month) : false;
+    } finally {
+        asms_role_job_unlock($lock);
+    }
+    if (!$in_report) {
+        wp_send_json_error('Select one of the months in this report.', 400);
+    }
+    if ($deleted === false) {
+        wp_send_json_error('The month could not be deleted. Try again in a moment.', 500);
+    }
+    wp_send_json_success();
+});
 
 function asms_reporting_roles() {
     return array_keys(asms_active_terms('roles'));

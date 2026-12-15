@@ -1,4 +1,4 @@
 {
-  "version": "1.9.18",
-  "body": "Shows net monthly variations beneath Recent Monthly Usage."
+  "version": "1.9.19",
+  "body": "Lets editors delete timelogs, dated notes and the saved AI summary for one report month."
 }

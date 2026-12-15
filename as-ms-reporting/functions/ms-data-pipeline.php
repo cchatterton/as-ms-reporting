@@ -764,5 +764,9 @@ function asms_report_start_month($rows, DateTimeImmutable $today, $account_id = 
     $dates = array_filter(array_column($rows, 'date'), static function ($date) {
         return is_string($date) && asms_parse_report_date($date) === $date;
     });
+    $preserved = $account_id ? get_post_meta($account_id, '_asms_preserved_report_start', true) : '';
+    if (is_string($preserved) && $preserved !== '' && asms_parse_report_date($preserved) === $preserved) {
+        $dates[] = $preserved;
+    }
     return $dates ? $today->modify(substr(min($dates), 0, 7) . '-01') : $today->modify('first day of this month');
 }

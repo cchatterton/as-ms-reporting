@@ -101,8 +101,14 @@
     if (summaries) {
         const tablist = summaries.querySelector('.asms-summary-tabs');
         const tabs = Array.from(tablist.querySelectorAll('button'));
+        const actions = summaries.querySelector('.asms-month-actions');
+        const deleteMonth = actions.querySelector('.asms-delete-month');
+        const status = actions.querySelector('.asms-delete-month-status');
+        let selectedTab;
 
         function selectTab(selected) {
+            selectedTab = selected;
+            status.textContent = '';
             tabs.forEach(function (tab) {
                 const active = tab === selected;
                 tab.setAttribute('aria-selected', String(active));
@@ -129,6 +135,42 @@
         });
         selectTab(document.getElementById('asms-tab-' + summaries.dataset.selected));
         tablist.hidden = false;
+        actions.hidden = false;
+
+        deleteMonth.addEventListener('click', async function () {
+            const tab = selectedTab;
+            const label = tab.textContent.trim();
+            if (!window.confirm('Delete ' + label + ' for ' + summaries.dataset.accountTitle + '? This permanently removes the timelogs, dated notes and saved summary for this month.')) {
+                return;
+            }
+            deleteMonth.disabled = true;
+            status.textContent = 'Deleting ' + label + '…';
+            try {
+                const response = await fetch(summaries.dataset.ajaxUrl, {
+                    method: 'POST',
+                    body: new URLSearchParams({
+                        action: 'asms_delete_report_month',
+                        account: summaries.dataset.account,
+                        nonce: summaries.dataset.deleteNonce,
+                        month: tab.id.slice('asms-tab-'.length)
+                    })
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) {
+                    status.textContent = typeof result.data === 'string' ? result.data : 'The month could not be deleted. Try again.';
+                    return;
+                }
+                const content = document.getElementById(tab.getAttribute('aria-controls')).querySelector('.asms-summary-content');
+                const empty = document.createElement('p');
+                empty.textContent = 'No summary for this month.';
+                content.replaceChildren(empty);
+                status.textContent = label + ' deleted. You can upload its timelogs again.';
+            } catch {
+                status.textContent = 'The month could not be deleted. Try again.';
+            } finally {
+                deleteMonth.disabled = false;
+            }
+        });
     }
 
     document.querySelectorAll('.asms-role-map').forEach(function (roleMap) {

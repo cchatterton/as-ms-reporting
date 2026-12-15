@@ -178,11 +178,17 @@ function asms_write_report_delta($account_id, $previous, $next) {
         $wpdb->query('ROLLBACK');
         return false;
     }
+    $positions = $wpdb->get_col($wpdb->prepare("SELECT position FROM $table WHERE account_id = %d AND position > 0 ORDER BY position", $account_id));
+    if ($wpdb->last_error || count($positions) !== count($previous)) {
+        $wpdb->query('ROLLBACK');
+        return false;
+    }
+    $last_position = $positions ? (int) end($positions) : 0;
     foreach ($next as $index => $row) {
         if (isset($previous[$index]) && $row === $previous[$index]) {
             continue;
         }
-        $key = ['account_id' => $account_id, 'position' => $index + 1];
+        $key = ['account_id' => $account_id, 'position' => $positions[$index] ?? ++$last_position];
         $columns = asms_entry_write_columns(asms_entry_columns($row));
         $result = isset($previous[$index]) ? $wpdb->update($table, $columns, $key) : $wpdb->insert($table, $key + $columns);
         if ($result === false) {
@@ -195,6 +201,60 @@ function asms_write_report_delta($account_id, $previous, $next) {
         return false;
     }
     return true;
+}
+
+function asms_delete_report_month($account_id, $month) {
+    global $wpdb;
+    $first = $month . '-01';
+    if (!preg_match('/^\d{4}-\d{2}$/D', $month) || asms_parse_report_date($first) !== $first
+        || !asms_migrate_report_entries($account_id)) {
+        return false;
+    }
+    $table = asms_entries_table();
+    $end = (new DateTimeImmutable($first))->modify('+1 month')->format('Y-m-d');
+    if ($wpdb->query('START TRANSACTION') === false) {
+        return false;
+    }
+    $locked = $wpdb->get_var($wpdb->prepare("SELECT 1 FROM $table WHERE account_id = %d AND position = 0 FOR UPDATE", $account_id));
+    $all_rows = $locked ? asms_read_entry_rows($account_id) : null;
+    if ($all_rows === null) {
+        $wpdb->query('ROLLBACK');
+        return false;
+    }
+    $start = asms_report_start_month($all_rows, current_datetime(), $account_id);
+    $deleted = $wpdb->query($wpdb->prepare(
+        "DELETE FROM $table WHERE account_id = %d AND position > 0 AND entry_date >= %s AND entry_date < %s",
+        $account_id, $first, $end
+    ));
+    if ($deleted === false || $wpdb->query('COMMIT') === false) {
+        $wpdb->query('ROLLBACK');
+        return false;
+    }
+    if ($deleted) {
+        update_post_meta($account_id, '_asms_preserved_report_start', $start->format('Y-m-d'));
+    }
+    $snapshot = json_decode(get_post_meta($account_id, 'ms_report_data_json', true), true);
+    if (is_array($snapshot)) {
+        $retained = array_values(array_filter($snapshot, static function ($row) use ($first, $end) {
+            $date = $row['date'] ?? '';
+            return $date < $first || $date >= $end;
+        }));
+        if (count($retained) !== count($snapshot)) {
+            update_post_meta($account_id, 'ms_report_data_json', wp_slash(wp_json_encode($retained)));
+        }
+    }
+    delete_post_meta($account_id, '_asms_summary_' . $month);
+    // Earlier month-to-date views may each have cached a different subset.
+    $rows = array_values(array_filter($all_rows, static function ($row) use ($first, $end) {
+        return $row['date'] >= $first && $row['date'] < $end;
+    }));
+    foreach (array_unique(array_column($rows, 'date')) as $day) {
+        $notes = asms_month_to_date_notes($rows, $day);
+        if ($notes !== '') {
+            delete_transient('asms_mtd_' . $account_id . '_' . hash('sha256', $notes));
+        }
+    }
+    return $deleted;
 }
 
 add_action('deleted_post', static function ($post_id, $post) {
