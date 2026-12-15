@@ -42,6 +42,11 @@ check_import(asms_variations_from_rows(['2026-11-15', '2026-12-01'], ['-1', '0']
 ], 'Saving a comment must preserve legacy dates and signed amounts.');
 check_import(asms_variations_from_rows([''], [''], ['Unassigned comment']) === null, 'A comment without a month and amount must not be discarded silently.');
 check_import(asms_variations_from_rows(['2026-12-01'], ['1'], []) === null, 'A truncated comment field must not overwrite the saved rows.');
+check_import(asms_variations_from_rows(['2026-12'], ['42'], ['']) === [
+    ['date' => '2026-12-01', 'amount' => 42.0],
+], 'The default month must save as the first day of the month.');
+check_import(asms_variations_from_rows(['2026-12'], [''], ['']) === [], 'An untouched new row must not create a variation.');
+check_import(asms_variations_from_rows(['2026-12-01'], [''], ['']) === null, 'Clearing an existing amount must not silently remove the variation.');
 $legacy = as_ms_parse_csv($paste, 1);
 check_import(count($legacy) === 1 && $legacy[0]['date'] === '2026-11-03', 'Legacy paste parsing failed.');
 $legacy[0]['type'] = 'Break/Fix';

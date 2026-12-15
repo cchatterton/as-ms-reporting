@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.24 - 2026-12-15
+
+- Default new variation rows to the current month.
+
 ## 1.9.23 - 2026-12-15
 
 - Edit variations with a month dropdown and an optional comment.

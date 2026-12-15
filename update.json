@@ -1,4 +1,4 @@
 {
-  "version": "1.9.23",
-  "body": "Adds a month dropdown and an optional comment to each variation."
+  "version": "1.9.24",
+  "body": "Defaults new variation rows to the current month."
 }

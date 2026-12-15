@@ -180,8 +180,14 @@ function asms_variations_from_rows($dates, $amounts, $comments = null) {
             return null;
         }
         $comment = sanitize_text_field($comment);
-        if ($date === '' && $amount === '' && $comment === '') {
+        // Only the default option in a new row submits a month without a day.
+        $default_month = is_string($date) && strlen($date) === 7
+            && asms_parse_report_date($date . '-01') === $date . '-01';
+        if (($date === '' || $default_month) && $amount === '' && $comment === '') {
             continue;
+        }
+        if ($default_month) {
+            $date .= '-01';
         }
         if (!is_string($date) || $date === '' || asms_parse_report_date($date) !== $date
             || !is_string($amount) || !is_numeric($amount) || !is_finite((float) $amount)) {
@@ -349,13 +355,15 @@ add_action('add_meta_boxes', function() {
             $saved = $today->modify(substr($date, 0, 7) . '-01');
             $months[$saved->format('Y-m')] = wp_date('F Y', $saved->getTimestamp());
         }
+        $current_month = $today->format('Y-m');
+        $months[$current_month] = wp_date('F Y', $today->getTimestamp());
         ksort($months);
         echo '<div class="asms-role-map asms-variations"><div class="asms-role-headings" aria-hidden="true"><span>Month</span><span>Amount</span><span>Comment</span></div><div class="asms-role-rows">';
         foreach ($dates as $index => $date) {
             asms_render_variation_row($months, $date, $amounts[$index], $comments[$index]);
         }
         echo '</div><template class="asms-role-template">';
-        asms_render_variation_row($months);
+        asms_render_variation_row($months, $current_month);
         echo '</template><div class="asms-role-actions"><button type="button" class="button asms-add-role">Add variation</button></div>'
             . '<input type="hidden" name="asms_variations_complete" value="1"></div>';
     }, 'ms_account');
