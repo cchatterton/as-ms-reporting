@@ -59,7 +59,7 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
     }
 
     const groups = portfolio.querySelectorAll('[data-ms-agreement-group]');
-    const buttons = portfolio.querySelectorAll('[data-ms-filter-age], [data-ms-filter-pace]');
+    const buttons = portfolio.querySelectorAll('.ms-agreement-filter-button');
     const controls = portfolio.querySelector('.ms-agreement-filter-status');
     const search = portfolio.querySelector('.ms-client-search');
     if (!controls || !search) {
@@ -80,7 +80,10 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
             let visible = 0;
             group.querySelectorAll('[data-ms-agreement-age]').forEach(function (card) {
                 const nameMatches = card.dataset.msClientName.toLocaleLowerCase().includes(query);
-                card.hidden = !nameMatches || Boolean(active && card.dataset[active.field] !== active.value);
+                const filterMatches = !active || (active.field === 'msVariationMonths'
+                    ? card.dataset.msVariationMonths.split(' ').includes(active.value)
+                    : card.dataset[active.field] === active.value);
+                card.hidden = !nameMatches || !filterMatches;
                 if (!card.hidden) {
                     visible++;
                 }
@@ -89,9 +92,7 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
             count += visible;
         });
         buttons.forEach(function (button) {
-            const selected = active && (active.field === 'msAgreementAge'
-                ? button.dataset.msFilterAge === active.value
-                : button.dataset.msFilterPace === active.value);
+            const selected = active && button.dataset[active.buttonField] === active.value;
             button.setAttribute('aria-pressed', String(Boolean(selected)));
         });
         controls.hidden = !active && !query;
@@ -103,10 +104,16 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
         button.disabled = false;
         button.addEventListener('click', function () {
             lastButton = button;
-            const age = button.dataset.msFilterAge;
-            const selection = age === undefined
-                ? {field: 'msPaceGuidance', value: button.dataset.msFilterPace, label: button.dataset.msFilterPace}
-                : {field: 'msAgreementAge', value: age, label: 'Month ' + age};
+            const {msFilterAge: age, msFilterPace: pace, msFilterVariationMonth: month} = button.dataset;
+            let selection;
+            if (month !== undefined) {
+                const label = button.closest('table').tHead.rows[0].cells[button.closest('td').cellIndex].textContent;
+                selection = {field: 'msVariationMonths', buttonField: 'msFilterVariationMonth', value: month, label: 'Variations in ' + label};
+            } else if (age !== undefined) {
+                selection = {field: 'msAgreementAge', buttonField: 'msFilterAge', value: age, label: 'Month ' + age};
+            } else {
+                selection = {field: 'msPaceGuidance', buttonField: 'msFilterPace', value: pace, label: pace};
+            }
             filter(active && active.field === selection.field && active.value === selection.value ? null : selection);
             if (active) {
                 clear.focus();

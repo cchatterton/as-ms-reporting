@@ -139,6 +139,8 @@ asms_portfolio_assert(false !== strpos($html, '<h3>MS Agreement Age</h3>'), 'Agr
 asms_portfolio_assert(substr_count($html, 'data-ms-filter-age="12"') === 2, 'Both the Month 12 label and count should filter the cards.');
 asms_portfolio_assert(substr_count($html, 'data-ms-filter-pace="Stay the Course"') === 2, 'Both the pace label and count should filter the cards.');
 asms_portfolio_assert(false !== strpos($html, '<h3>Recent Monthly Usage</h3>'), 'The history title should render.');
+asms_portfolio_assert(substr_count($html, 'data-ms-filter-variation-month=') === 12, 'Each of the 12 variation totals should filter by calendar month.');
+asms_portfolio_assert(strpos($html, 'data-ms-filter-variation-month="2026-07"') !== false, 'Variation filters should use an unambiguous year and month.');
 asms_portfolio_assert(strpos($html, 'Recent Monthly Usage') < strpos($html, 'Recent Monthly Variations') && strpos($html, '−$125') !== false, 'Signed variations should render below usage.');
 asms_portfolio_assert(false !== strpos($html, '<h3>Pace Guidance</h3>'), 'Pace-guidance title should render.');
 asms_portfolio_assert(false !== strpos($html, '<th scope="col">Sep ’25</th>'), 'The first completed calendar month should render.');

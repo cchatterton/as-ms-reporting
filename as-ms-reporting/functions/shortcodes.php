@@ -193,7 +193,11 @@ function ms_related_accounts_shortcode() {
             $output .= '<div class="ms-agreement-card-slot" data-ms-agreement-age="'
                 . esc_attr(asms_account_agreement_age($group_account['data'])) . '" data-ms-pace-guidance="'
                 . esc_attr($group_account['data']['guidance']) . '" data-ms-client-name="'
-                . esc_attr(get_the_title($group_account['account'])) . '">';
+                . esc_attr(get_the_title($group_account['account'])) . '"';
+            if ($can_filter) {
+                $output .= ' data-ms-variation-months="' . esc_attr(implode(' ', $group_account['data']['variation_months'])) . '"';
+            }
+            $output .= '>';
             $output .= asms_render_account_card(
                 $group_account['account'],
                 $group_account['data']
@@ -472,11 +476,13 @@ function asms_render_accounts_heatmaps($summary) {
 
     $month_actual_totals = [];
     $month_variation_totals = [];
+    $variation_months = [];
     foreach (array_reverse(asms_completed_usage_months(), true) as $month => $offset) {
         $date = new DateTimeImmutable($month . '-01', wp_timezone());
         $label = wp_date('M ’y', $date->getTimestamp());
         $month_actual_totals[$label] = $summary['month_actuals'][$offset];
         $month_variation_totals[$label] = $summary['month_variations'][$offset];
+        $variation_months[$label] = $month;
     }
 
     $guidance_counts = [
@@ -500,7 +506,9 @@ function asms_render_accounts_heatmaps($summary) {
     $output .= asms_render_accounts_heatmap_table(
         'Recent Monthly Variations',
         $month_variation_totals,
-        'money'
+        'money',
+        'variation-month',
+        $variation_months
     );
     $output .= asms_render_accounts_heatmap_table(
         'Pace Guidance',
@@ -517,11 +525,13 @@ function asms_render_accounts_heatmaps($summary) {
  * Render a single-row portfolio heatmap table.
  *
  * @param string                   $title  Table title.
- * @param array<string, int|float> $values Labelled values.
- * @param string                   $format Value format: number or money.
+ * @param array<string, int|float|null> $values Labelled values.
+ * @param string $format Value format: number or money.
+ * @param string $filter Filter to attach to the cells.
+ * @param array<string, string> $filter_values Optional filter values keyed by column label.
  * @return string
  */
-function asms_render_accounts_heatmap_table($title, $values, $format = 'number', $filter = '') {
+function asms_render_accounts_heatmap_table($title, $values, $format = 'number', $filter = '', $filter_values = []) {
     $magnitudes = array_map(static function ($value) { return abs((float) $value); }, $values);
     $maximum = $magnitudes ? max($magnitudes) : 0;
     $classes = [
@@ -543,12 +553,12 @@ function asms_render_accounts_heatmap_table($title, $values, $format = 'number',
     $output .= '<h3>' . esc_html($title) . '</h3>';
     $output .= '<div class="ms-analytics-scroll"><table><thead><tr>';
 
+    $attribute = 'data-ms-filter-' . $filter;
     $month = 0;
-    foreach ($values as $label => $value) {
+    foreach (array_keys($values) as $label) {
         $month++;
         $output .= '<th scope="col">';
-        if ($filter !== '') {
-            $attribute = $filter === 'age' ? 'data-ms-filter-age' : 'data-ms-filter-pace';
+        if ($filter === 'age' || $filter === 'pace') {
             $output .= '<button type="button" class="ms-agreement-filter-button" ' . $attribute . '="' . esc_attr($filter === 'age' ? $month : $label)
                 . '" aria-pressed="false" disabled>' . esc_html($label) . '</button>';
         } else {
@@ -571,9 +581,10 @@ function asms_render_accounts_heatmap_table($title, $values, $format = 'number',
         $output .= '<td class="ms-heat-cell" style="background-color: '
             . esc_attr($background) . '">';
         if ($filter !== '') {
-            $attribute = $filter === 'age' ? 'data-ms-filter-age' : 'data-ms-filter-pace';
-            $output .= '<button type="button" class="ms-agreement-filter-button" ' . $attribute . '="' . esc_attr($filter === 'age' ? $month : $label)
-                . '" aria-label="' . esc_attr('Filter ' . $label . ' agreements: ' . $display_value)
+            $filter_value = $filter_values[$label] ?? ($filter === 'age' ? $month : $label);
+            $description = $filter === 'variation-month' ? 'Agreements with variations in ' . $label : 'Filter ' . $label . ' agreements';
+            $output .= '<button type="button" class="ms-agreement-filter-button" ' . $attribute . '="' . esc_attr($filter_value)
+                . '" aria-label="' . esc_attr($description . ': ' . $display_value)
                 . '" aria-pressed="false" disabled>' . esc_html($display_value) . '</button>';
         } else {
             $output .= esc_html($display_value);
@@ -634,6 +645,7 @@ function asms_get_account_card_data($account_id) {
     }
 
     $monthly_variations_by_month = [];
+    $variation_months = [];
     foreach ($vars as $variation) {
         if (empty($variation['date']) || false === strtotime($variation['date'])) {
             continue;
@@ -641,6 +653,9 @@ function asms_get_account_card_data($account_id) {
 
         $month_key = wp_date('Y-m', strtotime($variation['date']));
         $amount = (float) ($variation['amount'] ?? 0);
+        if ($amount != 0.0) {
+            $variation_months[$month_key] = true;
+        }
         $monthly_variations_by_month[$month_key] = ($monthly_variations_by_month[$month_key] ?? 0.0) + $amount;
 
         if (isset($months[$month_key])) {
@@ -710,6 +725,7 @@ function asms_get_account_card_data($account_id) {
         'monthly_actuals'        => $monthly_actuals,
         'monthly_actuals_by_month' => $monthly_actuals_by_month,
         'monthly_variations_by_month' => $monthly_variations_by_month,
+        'variation_months'       => array_keys($variation_months),
         'related_users'          => asms_get_external_related_users($account_id),
     ];
 }

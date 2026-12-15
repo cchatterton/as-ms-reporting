@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.21 - 2026-12-15
+
+- Click a Recent Monthly Variations total to show accounts with a variation in that month.
+
 ## 1.9.20 - 2026-12-15
 
 - Make the full header and count cells in MS Agreement Age and Pace Guidance clickable.
