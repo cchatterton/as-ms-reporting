@@ -365,8 +365,9 @@ add_action('add_meta_boxes', function() {
         }
         $today = current_datetime();
         $month = asms_report_start_month($p->ID, $today, as_ms_get_report_data($p->ID));
+        $duration = asms_agreement_duration($p->ID);
         $months = [];
-        for ($index = 0; $index < 12; $index++) {
+        for ($index = 0; $index < $duration; $index++) {
             $months[$month->format('Y-m')] = wp_date('F Y', $month->getTimestamp());
             $month = $month->modify('+1 month');
         }
@@ -378,7 +379,7 @@ add_action('add_meta_boxes', function() {
         }
         $current_month = $today->format('Y-m');
         $months[$current_month] = wp_date('F Y', $today->getTimestamp());
-        $months[$closing_month] = wp_date('F Y', $month->getTimestamp()) . ' (Month 13)';
+        $months[$closing_month] = wp_date('F Y', $month->getTimestamp()) . ' (Month ' . ($duration + 1) . ' · Closing transfer)';
         ksort($months);
         echo '<div class="asms-role-map asms-variations"><div class="asms-role-headings" aria-hidden="true"><span>Month</span><span>Amount</span><span>Comment</span></div><div class="asms-role-rows">';
         foreach ($dates as $index => $date) {
@@ -462,6 +463,14 @@ add_action('add_meta_boxes', function() {
         echo '<p><label>Agreement status <select name="ms_agreement_status">';
         foreach (['' => 'Automatic', 'open' => 'Open', 'closed' => 'Closed'] as $value => $label) {
             echo '<option value="' . esc_attr($value) . '"' . selected($status, $value, false) . '>' . esc_html($label) . '</option>';
+        }
+        echo '</select></label></p>';
+
+        $duration = asms_agreement_duration($p->ID);
+        echo '<p><label>Agreement duration <select name="ms_agreement_duration">';
+        for ($months = 1; $months <= 12; $months++) {
+            echo '<option value="' . esc_attr($months) . '"' . selected($duration, $months, false) . '>'
+                . esc_html($months . ($months === 1 ? ' month' : ' months')) . '</option>';
         }
         echo '</select></label></p>';
 
@@ -611,6 +620,11 @@ add_action('save_post', function($id){
         if (in_array($status, ['', 'open', 'closed'], true)) {
             update_post_meta($id, 'ms_agreement_status', $status);
         }
+    }
+
+    if (isset($_POST['ms_agreement_duration']) && is_string($_POST['ms_agreement_duration'])
+        && preg_match('/^(?:[1-9]|1[0-2])$/D', $_POST['ms_agreement_duration'])) {
+        update_post_meta($id, 'ms_agreement_duration', (int) $_POST['ms_agreement_duration']);
     }
 
     // Store related users as an array of unique, valid WordPress user IDs.

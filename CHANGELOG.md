@@ -2,6 +2,11 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.33 - 2026-12-16
+
+- Set an agreement duration from 1 to 12 months in Finance. Existing agreements default to 12 months.
+- Use the selected term for TCV, pace, delivery reporting and closing transfers, and calculate the portfolio run rate across mixed durations.
+
 ## 1.9.32 - 2026-12-16
 
 - Show Balanced Transfered on home page agreement tiles when the Month 13 variation is nonzero.

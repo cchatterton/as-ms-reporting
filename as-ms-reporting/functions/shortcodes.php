@@ -242,8 +242,9 @@ function asms_is_alphasys_email($email) {
  * @return array<string, mixed>
  */
 function asms_account_agreement_age($data) {
-    $month = min(12, max(0, absint($data['months_delivered'])));
-    return $month === 12 && !asms_account_is_open($data) ? 0 : $month;
+    $duration = $data['agreement_duration'] ?? 12;
+    $month = min($duration, max(0, absint($data['months_delivered'])));
+    return $month === $duration && !asms_account_is_open($data) ? 0 : $month;
 }
 
 function asms_account_is_open($data) {
@@ -302,6 +303,7 @@ function asms_get_accounts_summary($grouped_accounts) {
             }
             $months_delivered = asms_account_agreement_age($data);
             $summary['current_tcv'] += (float) $data['current_tcv'];
+            $summary['monthly_run_rate'] += (float) $data['current_tcv'] / ($data['agreement_duration'] ?? 12);
             $summary['actual_to_date'] += (float) $data['actual_to_date'];
             $summary['remaining_balance'] += (float) $data['remaining_balance'];
             $summary['open_count']++;
@@ -315,7 +317,6 @@ function asms_get_accounts_summary($grouped_accounts) {
         }
     }
 
-    $summary['monthly_run_rate'] = $summary['current_tcv'] / 12;
     return $summary;
 }
 
@@ -621,8 +622,11 @@ function asms_get_account_card_data($account_id, $data = null) {
 
     $start = asms_report_start_month($account_id, current_datetime(), $dated_rows);
 
+    $duration = asms_agreement_duration($account_id);
+    $closing_month = $start->modify('+' . $duration . ' months')->format('Y-m');
     $months = [];
 
+    // Keep recorded usage and overrides in portfolio history after a term is shortened.
     for ($index = 1; $index <= 12; $index++) {
         $month_key = $start->format('Y-m');
         $months[$month_key] = [
@@ -679,6 +683,10 @@ function asms_get_account_card_data($account_id, $data = null) {
             $monthly_actuals_by_month[$month_key] = $actual;
         }
 
+        if ($month_key >= $closing_month) {
+            continue;
+        }
+
         if ($actual > 0) {
             $actual_to_date += $actual;
             $months_delivered++;
@@ -688,14 +696,13 @@ function asms_get_account_card_data($account_id, $data = null) {
     }
 
     // The month after the service term accepts closing variations only.
-    $closing_month = $start->format('Y-m');
     $closing_variation = $monthly_variations_by_month[$closing_month] ?? 0.0;
-    $current_tcv = ($plan * 12) + $total_variations + $closing_variation;
+    $current_tcv = ($plan * $duration) + $total_variations + $closing_variation;
     $remaining_balance = $current_tcv - $actual_to_date;
     if ($closing_variation != 0.0) {
         $remaining_balance = round($remaining_balance, 2);
     }
-    $months_remaining = max(12 - $months_delivered, 0);
+    $months_remaining = max($duration - $months_delivered, 0);
     $suggested_pace = $months_remaining ? $remaining_balance / $months_remaining : 0;
     $current_rolling_average = $months_delivered ? $actual_to_date / $months_delivered : 0;
     $guidance = 'Stay the Course';
@@ -730,7 +737,8 @@ function asms_get_account_card_data($account_id, $data = null) {
         'guidance'               => $guidance,
         'agreement_status'       => $agreement_status,
         'monthly_plan'           => $plan,
-        'monthly_actuals'        => $monthly_actuals,
+        'agreement_duration'    => $duration,
+        'monthly_actuals'        => array_slice($monthly_actuals, 0, $duration),
         'monthly_actuals_by_month' => $monthly_actuals_by_month,
         'monthly_variations_by_month' => $monthly_variations_by_month,
         'variation_months'       => array_keys($variation_months),
@@ -781,7 +789,7 @@ function asms_card_money($value) {
 }
 
 /**
- * Render the compact twelve-month delivery chart shown on an account card.
+ * Render the compact agreement delivery chart shown on an account card.
  *
  * @param array<string, mixed> $data Calculated card data.
  * @return string
@@ -790,7 +798,9 @@ function asms_render_account_mini_chart($data) {
     $actuals = isset($data['monthly_actuals']) && is_array($data['monthly_actuals'])
         ? array_values(array_map('floatval', $data['monthly_actuals']))
         : [];
-    $actuals = array_slice(array_pad($actuals, 12, 0), 0, 12);
+    $duration = $data['agreement_duration'] ?? 12;
+    $actuals = array_slice(array_pad($actuals, $duration, 0), 0, $duration);
+    $column_width = 1200 / $duration;
     $plan = max(0, (float) ($data['monthly_plan'] ?? 0));
     $maximum = max(array_merge([$plan, 1], $actuals));
     $accessible_values = [];
@@ -819,23 +829,23 @@ function asms_render_account_mini_chart($data) {
         $over = max($actual - $plan, 0);
         $base_height = ($base / $maximum) * $plot_height;
         $over_height = ($over / $maximum) * $plot_height;
-        $x = ($index * 100) + 4;
+        $x = ($index * $column_width) + 4;
         $base_y = $baseline - $base_height;
         $over_y = $base_y - $over_height;
 
         $output .= '<rect class="ms-account-mini-chart-empty" x="' . esc_attr($x)
-            . '" y="94" width="92" height="2" />';
+            . '" y="94" width="' . esc_attr($column_width - 8) . '" height="2" />';
 
         if ($base_height > 0) {
             $output .= '<rect class="ms-account-mini-chart-base" x="' . esc_attr($x)
                 . '" y="' . esc_attr(number_format($base_y, 3, '.', ''))
-                . '" width="92" height="' . esc_attr(number_format($base_height, 3, '.', '')) . '" />';
+                . '" width="' . esc_attr($column_width - 8) . '" height="' . esc_attr(number_format($base_height, 3, '.', '')) . '" />';
         }
 
         if ($over_height > 0) {
             $output .= '<rect class="ms-account-mini-chart-over" x="' . esc_attr($x)
                 . '" y="' . esc_attr(number_format($over_y, 3, '.', ''))
-                . '" width="92" height="' . esc_attr(number_format($over_height, 3, '.', '')) . '" />';
+                . '" width="' . esc_attr($column_width - 8) . '" height="' . esc_attr(number_format($over_height, 3, '.', '')) . '" />';
         }
     }
 

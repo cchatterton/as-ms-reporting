@@ -755,6 +755,11 @@ function asms_last_month_summary($post_id, $rows, DateTimeImmutable $today) {
     );
 }
 
+function asms_agreement_duration($account_id) {
+    $duration = (int) get_post_meta($account_id, 'ms_agreement_duration', true);
+    return $duration >= 1 && $duration <= 12 ? $duration : 12;
+}
+
 /** Start the report in the earlier of the publication month and the first entry month. */
 function asms_report_start_month($account_id, DateTimeImmutable $today, array $rows) {
     $status = get_post_status($account_id);

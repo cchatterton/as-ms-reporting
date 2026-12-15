@@ -97,6 +97,10 @@ asms_portfolio_assert(asms_single_related_report_url([]) === '' && asms_single_r
 asms_portfolio_assert(count($summary['month_actuals']) === 12 && $summary['month_actuals'][-12] === null, 'History should cover 12 completed months and distinguish missing data.');
 asms_portfolio_assert(abs($summary['monthly_run_rate'] - 400 / 12) < 0.0001, 'Closed TCV should be excluded from the revenue run rate.');
 asms_portfolio_assert($summary['current_tcv'] === 400.0 && $summary['open_count'] === 4, 'Portfolio Total TCV should be the same open TCV used for run rate.');
+$trial = array_replace($base_data, ['current_tcv' => 300, 'agreement_duration' => 3]);
+$mixed_terms = asms_get_accounts_summary([[['data' => $base_data], ['data' => $trial]]]);
+asms_portfolio_assert(abs($mixed_terms['monthly_run_rate'] - (100 / 12 + 300 / 3)) < 0.0001, 'Revenue run rate should divide each agreement by its own duration.');
+asms_portfolio_assert(asms_account_agreement_age($trial) === 3, 'Reported agreement age must stay within the configured term.');
 asms_portfolio_assert($summary['actual_to_date'] === 200.0 && $summary['remaining_balance'] === 200.0, 'Portfolio used and remaining totals should use the same open agreements.');
 asms_portfolio_assert(asms_account_is_open(['guidance' => 'Closed', 'agreement_status' => 'open']), 'An explicit open agreement should override automatic guidance.');
 asms_portfolio_assert(!asms_account_is_open(['guidance' => 'Increase Pace', 'agreement_status' => 'closed']), 'An explicitly closed agreement should be excluded.');

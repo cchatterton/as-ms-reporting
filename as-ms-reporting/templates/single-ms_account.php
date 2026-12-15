@@ -23,6 +23,7 @@ $id   = get_the_ID();
 $data = as_ms_get_report_data($id);
 $vars = json_decode(get_post_meta($id, 'ms_variations_json', true), true) ?: [];
 
+$duration = asms_agreement_duration($id);
 $plan = (float) get_post_meta($id, 'ms_monthly_plan', true);
 
 $user = wp_get_current_user();
@@ -35,7 +36,7 @@ $is_user = in_array('user', $user->roles);
 $month_overrides = [];
 $onboarding_overrides = [];
 
-for ($i = 1; $i <= 12; $i++) {
+for ($i = 1; $i <= $duration; $i++) {
     $month_overrides[$i] = get_post_meta($id, "ms_month_override_$i", true);
 }
 
@@ -45,7 +46,7 @@ for ($i = 1; $i <= 3; $i++) {
 
 
 // ==========================
-// BUILD 12 MONTH WINDOW
+// BUILD AGREEMENT WINDOW
 // ==========================
 
 $months = [];
@@ -54,7 +55,7 @@ $labels = [];
 $today = current_datetime();
 $start = asms_report_start_month($id, $today, $data);
 
-for ($i = 0; $i < 12; $i++) {
+for ($i = 0; $i < $duration; $i++) {
 
     $key   = $start->format('Y-m');
     $label = $start->format('M-y');
@@ -143,11 +144,11 @@ function ms_has_actual($actual) {
     return (float) $actual > 0;
 }
 
-function ms_adjusted_plan($plan, $total_variations, $actual_to_date, $months_remaining) {
+function ms_adjusted_plan($plan, $total_variations, $actual_to_date, $months_remaining, $duration) {
 
     if ($months_remaining <= 0) return 0;
 
-    $tcv = $plan * 12;
+    $tcv = $plan * $duration;
     $remaining = $tcv + $total_variations - $actual_to_date;
 
     return $remaining / $months_remaining;
@@ -273,7 +274,7 @@ $account_finance = asms_get_account_card_data($id, $data);
             </tr>
             <tr>
                 <td>Months Delivered</td>
-                <td><?php echo esc_html($account_finance['months_delivered']); ?> of 12</td>
+                <td><?php echo esc_html($account_finance['months_delivered']); ?> of <?php echo esc_html($duration); ?></td>
             </tr>
             <tr>
                 <td>Suggested Monthly Pace</td>
@@ -452,13 +453,14 @@ $account_finance = asms_get_account_card_data($id, $data);
             continue;
         }
 
-        $months_remaining = 13 - $month_index;
+        $months_remaining = $duration - $month_index + 1;
 
         $adjusted_plan = ms_adjusted_plan(
             $plan,
             $total_variations,
             $actual_to_date,
-            $months_remaining
+            $months_remaining,
+            $duration
         );
 
         $actual_to_date += $final_actuals[$m] ?? $d['actual'];

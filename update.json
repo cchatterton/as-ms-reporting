@@ -1,4 +1,4 @@
 {
-  "version": "1.9.32",
-  "body": "Shows the Month 13 closing variation on home page agreement tiles."
+  "version": "1.9.33",
+  "body": "Supports agreement durations from 1 to 12 months in finance and portfolio reporting."
 }
