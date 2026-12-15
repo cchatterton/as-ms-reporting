@@ -246,6 +246,13 @@ function asms_account_agreement_age($data) {
     return $month === 12 && !asms_account_is_open($data) ? 0 : $month;
 }
 
+function asms_account_guidance_label($data) {
+    if ($data['guidance'] === 'Closed' && !empty($data['closing_variation']) && (float) $data['remaining_balance'] === 0.0) {
+        return 'Balanced Transfered';
+    }
+    return $data['guidance'];
+}
+
 function asms_account_is_open($data) {
     if (($data['agreement_status'] ?? '') === 'open') {
         return true;
@@ -858,7 +865,7 @@ function asms_render_account_card($account, $data) {
         'Remaining Balance'       => asms_card_money($data['remaining_balance']),
         'Suggested Monthly Pace'  => asms_card_money($data['suggested_pace']),
         'Current Rolling Average' => asms_card_money($data['current_rolling_average']),
-        'Guidance'                => $data['guidance'],
+        'Guidance'                => asms_account_guidance_label($data),
     ];
 
     $output = '<article class="ms-summary-card ms-account-card">';
@@ -895,7 +902,7 @@ function asms_render_account_card($account, $data) {
         }
 
         if ('Guidance' === $label) {
-            $classes[] = 'ms-guidance-result ' . $value;
+            $classes[] = 'ms-guidance-result ' . $data['guidance'];
         }
 
         $class_attribute = $classes

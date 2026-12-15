@@ -1,4 +1,4 @@
 {
-  "version": "1.9.29",
-  "body": "Aligns Report Entries and Monthly AI Summaries to the same 12 months."
+  "version": "1.9.30",
+  "body": "Labels a closed agreement with a settled Month 13 transfer as Balanced Transfered."
 }

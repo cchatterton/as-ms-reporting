@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.30 - 2026-12-15
+
+- Show Balanced Transfered in Guidance when a Month 13 transfer clears a closed agreement’s balance.
+
 ## 1.9.29 - 2026-12-15
 
 - Use the same 12 months in the same order for Monthly AI Summaries and Report Entries, and remove All dates.

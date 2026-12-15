@@ -285,7 +285,7 @@ $account_finance = asms_get_account_card_data($id, $data);
             </tr>
             <tr>
                 <td>Guidance</td>
-                <td class="ms-guidance-result"><?php echo esc_html($account_finance['guidance']); ?></td>
+                <td class="ms-guidance-result <?php echo esc_attr($account_finance['guidance']); ?>"><?php echo esc_html(asms_account_guidance_label($account_finance)); ?></td>
             </tr>
         </table>
     </div>
