@@ -854,6 +854,11 @@ function asms_render_account_mini_chart($data) {
 function asms_render_account_card($account, $data) {
     $rows = [
         'Current TCV'             => asms_card_money($data['current_tcv']),
+    ];
+    if ($data['closing_variation'] != 0.0) {
+        $rows['Balanced Transfered'] = asms_card_money($data['closing_variation']);
+    }
+    $rows += [
         'Actual to Date'          => asms_card_money($data['actual_to_date']),
         'Remaining Balance'       => asms_card_money($data['remaining_balance']),
         'Suggested Monthly Pace'  => asms_card_money($data['suggested_pace']),

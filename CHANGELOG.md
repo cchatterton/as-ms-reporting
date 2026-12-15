@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.32 - 2026-12-16
+
+- Show Balanced Transfered on home page agreement tiles when the Month 13 variation is nonzero.
+
 ## 1.9.31 - 2026-12-15
 
 - Rename the Month 13 variation row to Balanced Transfered and restore the original Guidance label.
