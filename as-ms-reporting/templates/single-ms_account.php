@@ -207,7 +207,7 @@ foreach ($months as $m => $d) {
 
 
 
-<div class="ms-report">
+<div class="ms-report" style="--ms-term-months: <?php echo esc_attr($duration); ?>">
 
 <h1><?php the_title(); ?></h1>
 
@@ -311,8 +311,8 @@ $account_finance = asms_get_account_card_data($id, $data);
 
 <h2 class="ms-section-title">Plan vs Actual</h2>
 
-<div class="ms-plan-scroll">
-<div class="ms-plan-grid" style="--ms-plan-months: <?php echo esc_attr($duration); ?>">
+<div class="ms-term-scroll">
+<div class="ms-term-grid">
 
 <table class="ms-table">
 <?php ms_table_header($labels); ?>
@@ -567,6 +567,8 @@ foreach ($role_order as $role) {
 
 ?>
 
+<div class="ms-term-scroll">
+<div class="ms-term-grid">
 <table class="ms-table">
 <?php ms_table_header($labels); ?>
 
@@ -597,6 +599,8 @@ foreach ($role_order as $role) {
 <?php endforeach; ?>
 
 </table>
+</div>
+</div>
 
 </section>
 
@@ -624,6 +628,8 @@ foreach ($category_order as $type) {
 
 ?>
 
+<div class="ms-term-scroll">
+<div class="ms-term-grid">
 <table class="ms-table">
 <?php ms_table_header($labels); ?>
 
@@ -691,6 +697,8 @@ foreach ($category_order as $type) {
 <?php endforeach; ?>
 
 </table>
+</div>
+</div>
 
 </section>
 

@@ -1,4 +1,4 @@
 {
-  "version": "1.9.36",
-  "body": "Uses the selected Usage Month and agreement terms for revenue pace."
+  "version": "1.9.37",
+  "body": "Matches month column widths across Plan vs Actual and both Service Breakdown tables."
 }

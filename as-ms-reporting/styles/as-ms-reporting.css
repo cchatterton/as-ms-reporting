@@ -639,27 +639,27 @@ body:has(.ms-related-accounts) {
     border-bottom: 0.0625rem solid var(--ms-line);
 }
 
-.ms-plan-scroll {
+.ms-term-scroll {
     overflow-x: auto;
 }
 
-.ms-plan-grid {
+.ms-term-grid {
     /* One label column and room for twelve readable month columns. */
-    --ms-plan-label-width: 14.625rem;
-    min-width: calc(var(--ms-plan-label-width) + 5rem * var(--ms-plan-months, 12));
-    --ms-plan-data-width: max(
-        calc((100% - var(--ms-plan-label-width)) * var(--ms-plan-months, 12) / 12),
-        calc(5rem * var(--ms-plan-months, 12))
+    --ms-term-label-width: 14.625rem;
+    min-width: calc(var(--ms-term-label-width) + 5rem * var(--ms-term-months, 12));
+    --ms-term-data-width: max(
+        calc((100% - var(--ms-term-label-width)) * var(--ms-term-months, 12) / 12),
+        calc(5rem * var(--ms-term-months, 12))
     );
 }
 
-.ms-plan-grid .ms-table {
-    width: calc(var(--ms-plan-label-width) + var(--ms-plan-data-width));
+.ms-term-grid .ms-table {
+    width: calc(var(--ms-term-label-width) + var(--ms-term-data-width));
 }
 
-.ms-plan-grid .ms-chart-wrap {
-    width: var(--ms-plan-data-width);
-    margin-left: var(--ms-plan-label-width);
+.ms-term-grid .ms-chart-wrap {
+    width: var(--ms-term-data-width);
+    margin-left: var(--ms-term-label-width);
     margin-bottom: 0;
 }
 
