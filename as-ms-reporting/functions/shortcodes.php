@@ -481,8 +481,9 @@ function asms_render_accounts_pace_card($summary, $usage_month = '', $committed_
     $output .= '</tbody></table></div><div class="ms-pace-controls">'
         . '<p class="ms-usage-note">* Numbers based on the Usage Month. Week usage is average from that month.</p>';
     $output .= '<div class="ms-pace-options">'
-        . '<label><input type="checkbox" class="ms-committed-only"' . checked($committed_only, true, false)
-        . '> Committed only</label>'
+        . '<div class="ms-pace-commitment"><label><input type="checkbox" class="ms-committed-only"' . checked($committed_only, true, false)
+        . '> Committed only</label><span class="ms-pace-spinner" aria-hidden="true"></span>'
+        . '<span class="ms-pace-loading" role="status"></span></div>'
         . '<label>Usage month <select class="ms-usage-month" data-ms-ajax-url="' . esc_url(admin_url('admin-ajax.php'))
         . '" data-ms-nonce="' . esc_attr(wp_create_nonce('asms_usage_rate')) . '">';
     foreach ($months as $month => $offset) {

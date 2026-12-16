@@ -14,6 +14,8 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
         const cells = usageRow.querySelectorAll('td');
         const revenueCells = revenueRow.querySelectorAll('td');
         const usageStatus = portfolio.querySelector('.ms-usage-status');
+        const commitment = committedOnly.closest('.ms-pace-commitment');
+        const loading = commitment.querySelector('.ms-pace-loading');
         let selectedMonth = usageMonth.value;
         let selectedCommittedOnly = committedOnly.checked;
         let pending = null;
@@ -27,7 +29,9 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
             const committed = committedOnly.checked;
             usageRow.setAttribute('aria-busy', 'true');
             revenueRow.setAttribute('aria-busy', 'true');
-            usageStatus.textContent = 'Updating pace…';
+            usageStatus.textContent = '';
+            commitment.classList.add('is-updating');
+            loading.textContent = 'Updating pace…';
             try {
                 const response = await fetch(usageMonth.dataset.msAjaxUrl, {
                     method: 'POST',
@@ -74,6 +78,8 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
             } finally {
                 if (pending === request) {
                     pending = null;
+                    commitment.classList.remove('is-updating');
+                    loading.textContent = '';
                     usageRow.removeAttribute('aria-busy');
                     revenueRow.removeAttribute('aria-busy');
                 }

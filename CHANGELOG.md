@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.40 - 2026-12-16
+
+- Show a spinner beside Committed only while Pace updates.
+
 ## 1.9.39 - 2026-12-16
 
 - Show the count of open agreements in the Portfolio table under MS Accounts.

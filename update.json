@@ -1,4 +1,4 @@
 {
-  "version": "1.9.39",
-  "body": "Shows the count of open MS accounts in the Portfolio table."
+  "version": "1.9.40",
+  "body": "Shows a loading spinner beside Committed only when Pace updates."
 }
