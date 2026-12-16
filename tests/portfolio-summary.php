@@ -140,6 +140,7 @@ asms_portfolio_assert(strpos($selected_pace, 'data-ms-usage-rate') !== false && 
 asms_portfolio_assert(strpos($selected_pace, 'open agreements') === false, 'The Pace card should omit the open agreement summary.');
 asms_portfolio_assert(strpos($pace_html, '<tr><th scope="row">Suggested Delivery Pace</th><td>$9</td><td>$40</td><td>$480</td></tr>') !== false, 'Yearly suggested pace should annualise the monthly value.');
 $portfolio_html = asms_render_accounts_total_card($summary);
+asms_portfolio_assert(strpos($portfolio_html, '<th scope="row">MS Accounts</th><td>4</td>') !== false, 'MS Accounts should show the portfolio-wide count of open agreements.');
 asms_portfolio_assert(strpos($portfolio_html, '>Portfolio</h2><div class="ms-summary-card ms-analytics-panel">') !== false, 'Portfolio heading should precede its card.');
 asms_portfolio_assert(strpos($pace_html, '>Pace</h2><div class="ms-summary-card ms-analytics-panel">') !== false, 'Pace heading should precede its card.');
 asms_portfolio_assert(strpos($portfolio_html, '<thead><tr><th scope="col">Measure</th><th scope="col">Value</th>') !== false && strpos($pace_html, '<thead>') !== false, 'Both panels have a visible header row so their three measures align.');

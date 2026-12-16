@@ -375,6 +375,7 @@ function asms_render_accounts_total_card($summary) {
         'Total TCV'                    => asms_card_money($summary['current_tcv']),
         'TCV Used'                     => asms_card_money($summary['actual_to_date']),
         'TCV Remaining'                => asms_card_money($summary['remaining_balance']),
+        'MS Accounts'                  => number_format($summary['open_count']),
     ];
 
     $output = '<section class="ms-analytics-section"><h2 class="ms-account-group-title">Portfolio</h2>'

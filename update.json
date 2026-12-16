@@ -1,4 +1,4 @@
 {
-  "version": "1.9.38",
-  "body": "Adds a Committed only checkbox to switch between contracted revenue and assumed renewals."
+  "version": "1.9.39",
+  "body": "Shows the count of open MS accounts in the Portfolio table."
 }
