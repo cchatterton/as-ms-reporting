@@ -7,21 +7,24 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
     'use strict';
 
     const usageMonth = portfolio.querySelector('.ms-usage-month');
+    const committedOnly = portfolio.querySelector('.ms-committed-only');
     const usageRow = portfolio.querySelector('[data-ms-usage-rate]');
     const revenueRow = portfolio.querySelector('[data-ms-revenue-rate]');
-    if (usageMonth && usageRow && revenueRow) {
+    if (usageMonth && committedOnly && usageRow && revenueRow) {
         const cells = usageRow.querySelectorAll('td');
         const revenueCells = revenueRow.querySelectorAll('td');
         const usageStatus = portfolio.querySelector('.ms-usage-status');
-        let selected = usageMonth.value;
+        let selectedMonth = usageMonth.value;
+        let selectedCommittedOnly = committedOnly.checked;
         let pending = null;
-        usageMonth.addEventListener('change', async function () {
+        async function updatePace() {
             if (pending) {
                 pending.abort();
             }
             const request = new AbortController();
             pending = request;
             const month = usageMonth.value;
+            const committed = committedOnly.checked;
             usageRow.setAttribute('aria-busy', 'true');
             revenueRow.setAttribute('aria-busy', 'true');
             usageStatus.textContent = 'Updating pace…';
@@ -30,7 +33,12 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
                     method: 'POST',
                     credentials: 'same-origin',
                     signal: request.signal,
-                    body: new URLSearchParams({action: 'asms_usage_rate', nonce: usageMonth.dataset.msNonce, month: month})
+                    body: new URLSearchParams({
+                        action: 'asms_usage_rate',
+                        nonce: usageMonth.dataset.msNonce,
+                        month: month,
+                        committed_only: committed ? '1' : '0'
+                    })
                 });
                 const result = await response.json();
                 if (pending !== request) {
@@ -46,15 +54,22 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
                 revenueCells.forEach(function (cell, index) {
                     cell.textContent = result.data.revenue[index];
                 });
-                selected = month;
+                selectedMonth = month;
+                selectedCommittedOnly = committed;
                 usageStatus.textContent = '';
                 const url = new URL(window.location.href);
                 url.searchParams.set('ms_usage_month', month);
+                if (committed) {
+                    url.searchParams.set('ms_committed_only', '1');
+                } else {
+                    url.searchParams.delete('ms_committed_only');
+                }
                 window.history.replaceState(window.history.state, '', url);
             } catch (error) {
                 if (pending === request) {
-                    usageMonth.value = selected;
-                    usageStatus.textContent = 'Could not load that month. Try again.';
+                    usageMonth.value = selectedMonth;
+                    committedOnly.checked = selectedCommittedOnly;
+                    usageStatus.textContent = 'Could not update pace. Try again.';
                 }
             } finally {
                 if (pending === request) {
@@ -63,7 +78,9 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
                     revenueRow.removeAttribute('aria-busy');
                 }
             }
-        });
+        }
+        usageMonth.addEventListener('change', updatePace);
+        committedOnly.addEventListener('change', updatePace);
     }
 
     const groups = portfolio.querySelectorAll('[data-ms-agreement-group]');

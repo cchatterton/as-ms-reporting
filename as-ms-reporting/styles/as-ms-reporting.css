@@ -439,8 +439,16 @@ body:has(.ms-related-accounts) {
     color: var(--ms-muted);
 }
 
-.ms-pace-controls > label {
+.ms-pace-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
     margin-inline-start: auto;
+}
+
+.ms-pace-options label {
+    white-space: nowrap;
 }
 
 .ms-pace-controls .ms-usage-status:not(:empty) {

@@ -23,6 +23,7 @@ function get_permalink($account) { return 'https://example.test/report/' . $acco
 function get_posts($args) { return $args; }
 function admin_url($path) { return '/wp-admin/' . $path; }
 function wp_create_nonce($action) { return 'test-nonce'; }
+function checked($value, $expected, $echo) { return $value === $expected ? ' checked="checked"' : ''; }
 function esc_url($value) { return esc_attr($value); }
 
 function esc_attr($value) {
@@ -109,9 +110,9 @@ asms_portfolio_assert(asms_pace_period_values(25000) === [300000 / 52, 25000, 30
 $short_term = array_replace($base_data, ['current_tcv' => 900, 'agreement_duration' => 3, 'start_month' => '2026-05']);
 $open_term = array_replace($base_data, ['current_tcv' => 1200, 'agreement_duration' => 12, 'start_month' => '2026-07']);
 $accounts = [[['data' => $short_term], ['data' => $open_term]]];
-$june = asms_get_accounts_summary($accounts, '2026-06');
-$july = asms_get_accounts_summary($accounts, '2026-07');
-$august = asms_get_accounts_summary($accounts, '2026-08');
+$june = asms_get_accounts_summary($accounts, '2026-06', true);
+$july = asms_get_accounts_summary($accounts, '2026-07', true);
+$august = asms_get_accounts_summary($accounts, '2026-08', true);
 asms_portfolio_assert($june['monthly_run_rate'] === 300.0 && $june['annual_revenue'] === 1700.0, 'June month should include the trial only and the year should include 11 months of the July contract.');
 asms_portfolio_assert($july['monthly_run_rate'] === 400.0 && $july['annual_revenue'] === 1500.0, 'July should include both contracts and count only their remaining terms.');
 asms_portfolio_assert($august['monthly_run_rate'] === 100.0 && $august['annual_revenue'] === 1100.0, 'An ended trial must drop out of August revenue.');
@@ -120,13 +121,20 @@ asms_portfolio_assert(asms_revenue_rate_display($july) === ['$92', '$400', '$1,5
 $future = array_replace($short_term, ['start_month' => '2027-05']);
 $forecast = asms_get_accounts_summary([[['data' => $future]]], '2026-06');
 asms_portfolio_assert($forecast['monthly_run_rate'] === 0.0 && $forecast['annual_revenue'] === 300.0, 'Only the first month of a future trial should fit in the forecast.');
+$renewing = asms_get_accounts_summary($accounts, '2026-06');
+asms_portfolio_assert($renewing['monthly_run_rate'] === 300.0 && $renewing['annual_revenue'] === 4700.0, 'The unchecked default should project renewals after term end without bringing future starts forward.');
+$renewing_after_term = asms_get_accounts_summary($accounts, '2026-08', false);
+asms_portfolio_assert($renewing_after_term['monthly_run_rate'] === 400.0 && $renewing_after_term['annual_revenue'] === 4800.0, 'The assumed renewal should contribute throughout the forecast after term end.');
+asms_portfolio_assert($renewing['current_tcv'] === $june['current_tcv'] && $renewing['month_actuals'] === $june['month_actuals'], 'Renewal mode should only affect forecast revenue.');
 $explicit_zero = asms_get_accounts_summary([[['data' => array_replace($base_data, ['monthly_actuals_by_month' => ['2026-08' => 0, '2026-09' => 1000]])]]]);
 asms_portfolio_assert($explicit_zero['month_actuals'][-1] === 0.0 && !isset($explicit_zero['month_actuals'][0]), 'A recorded zero is retained and the incomplete month is excluded.');
 $pace_html = asms_render_accounts_pace_card($summary);
 asms_portfolio_assert(strpos($pace_html, 'Usage Run Rate') !== false && strpos($pace_html, '>$1,500</td>') !== false, 'Usage pace includes recorded delivery from closed agreements.');
 asms_portfolio_assert(strpos($pace_html, 'Usage Run Rate*</th>') !== false && strpos($pace_html, '* Numbers based on the Usage Month. Week usage is average from that month') !== false, 'The usage measure should have a matching footnote.');
-asms_portfolio_assert(strpos($pace_html, '<div class="ms-pace-controls"><p class="ms-usage-note">') !== false && strpos($pace_html, '</p><label>Usage month') !== false, 'The note and selector should share a row with the note first.');
-$selected_pace = asms_render_accounts_pace_card($summary, '2026-07');
+asms_portfolio_assert(strpos($pace_html, '<div class="ms-pace-controls"><p class="ms-usage-note">') !== false && strpos($pace_html, 'from that month.</p><div class="ms-pace-options">') !== false, 'The note and selector should share a row with the note first.');
+asms_portfolio_assert(strpos($pace_html, 'class="ms-committed-only"> Committed only') !== false, 'Committed only starts unchecked.');
+$selected_pace = asms_render_accounts_pace_card($summary, '2026-07', true);
+asms_portfolio_assert(strpos($selected_pace, 'class="ms-committed-only" checked="checked"') !== false, 'An explicitly selected committed forecast should render checked.');
 asms_portfolio_assert(strpos($selected_pace, '>$1,000</td>') !== false && strpos($selected_pace, '>$1,500</td>') === false, 'A selected completed month supplies the usage rate.');
 asms_portfolio_assert(strpos($selected_pace, 'data-ms-usage-rate') !== false && strpos($selected_pace, 'data-ms-nonce="test-nonce"') !== false, 'The usage selector should expose only the authenticated AJAX configuration.');
 asms_portfolio_assert(strpos($selected_pace, 'open agreements') === false, 'The Pace card should omit the open agreement summary.');

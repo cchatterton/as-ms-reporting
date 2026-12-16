@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.38 - 2026-12-16
+
+- Add an unchecked-by-default Committed only option to Pace and shorten the Usage Month note.
+
 ## 1.9.37 - 2026-12-16
 
 - Align the Role and Category breakdown tables with Plan vs Actual for shorter agreements.

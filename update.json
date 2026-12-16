@@ -1,4 +1,4 @@
 {
-  "version": "1.9.37",
-  "body": "Matches month column widths across Plan vs Actual and both Service Breakdown tables."
+  "version": "1.9.38",
+  "body": "Adds a Committed only checkbox to switch between contracted revenue and assumed renewals."
 }

@@ -159,10 +159,11 @@ function ms_related_accounts_shortcode() {
         }
         $usage_month = isset($_GET['ms_usage_month']) && is_string($_GET['ms_usage_month'])
             ? sanitize_text_field(wp_unslash($_GET['ms_usage_month'])) : '';
-        $summary = asms_get_accounts_summary([$portfolio], $usage_month);
+        $committed_only = ($_GET['ms_committed_only'] ?? '') === '1';
+        $summary = asms_get_accounts_summary([$portfolio], $usage_month, $committed_only);
         $output .= '<section class="ms-account-group ms-account-totals-group"><div class="ms-analytics-grid">';
         $output .= asms_render_accounts_total_card($summary);
-        $output .= asms_render_accounts_pace_card($summary, $usage_month);
+        $output .= asms_render_accounts_pace_card($summary, $usage_month, $committed_only);
         $output .= '</div>';
         if ($summary['open_count'] === 0) {
             $output .= '<p>No open agreements.</p>';
@@ -257,7 +258,7 @@ function asms_account_is_open($data) {
     return ($data['guidance'] ?? '') !== 'Closed';
 }
 
-function asms_get_accounts_summary($grouped_accounts, $usage_month = '') {
+function asms_get_accounts_summary($grouped_accounts, $usage_month = '', $committed_only = false) {
     $usage_months = asms_completed_usage_months();
     $usage_month = isset($usage_months[$usage_month]) ? $usage_month : array_key_first($usage_months);
     $period_start = new DateTimeImmutable($usage_month . '-01', wp_timezone());
@@ -312,12 +313,14 @@ function asms_get_accounts_summary($grouped_accounts, $usage_month = '') {
             $offset = 12 * ((int) $period_start->format('Y') - (int) $start->format('Y'))
                 + (int) $period_start->format('n') - (int) $start->format('n');
             $monthly_revenue = (float) $data['current_tcv'] / $duration;
-            if ($offset >= 0 && $offset < $duration) {
+            if ($offset >= 0 && (!$committed_only || $offset < $duration)) {
                 $summary['monthly_run_rate'] += $monthly_revenue;
             }
-            // Count the intersection of the agreement term and the twelve-month forecast.
-            $committed_months = max(0, min($duration, $offset + 12) - max(0, $offset));
-            $summary['annual_revenue'] += $monthly_revenue * $committed_months;
+            // Count the overlap with the forecast, extending the current rate past term end in renewal mode.
+            $forecast_end = $offset + 12;
+            $revenue_end = $committed_only ? min($duration, $forecast_end) : $forecast_end;
+            $revenue_months = max(0, $revenue_end - max(0, $offset));
+            $summary['annual_revenue'] += $monthly_revenue * $revenue_months;
             $summary['actual_to_date'] += (float) $data['actual_to_date'];
             $summary['remaining_balance'] += (float) $data['remaining_balance'];
             $summary['open_count']++;
@@ -437,7 +440,8 @@ add_action('wp_ajax_asms_usage_rate', static function () {
     foreach (asms_portfolio_accounts() as $account) {
         $portfolio[] = ['data' => asms_get_account_card_data($account->ID)];
     }
-    $summary = asms_get_accounts_summary([$portfolio], $month);
+    $committed_only = ($_POST['committed_only'] ?? '') === '1';
+    $summary = asms_get_accounts_summary([$portfolio], $month, $committed_only);
     wp_send_json_success([
         'values' => asms_usage_rate_display($summary['month_actuals'][$months[$month]]),
         'revenue' => asms_revenue_rate_display($summary),
@@ -450,7 +454,7 @@ function asms_revenue_rate_display($summary) {
     return $values;
 }
 
-function asms_render_accounts_pace_card($summary, $usage_month = '') {
+function asms_render_accounts_pace_card($summary, $usage_month = '', $committed_only = false) {
     $months = asms_completed_usage_months();
     $usage_month = isset($months[$usage_month]) ? $usage_month : array_key_first($months);
     $rows = [
@@ -474,14 +478,17 @@ function asms_render_accounts_pace_card($summary, $usage_month = '') {
         $output .= '</tr>';
     }
     $output .= '</tbody></table></div><div class="ms-pace-controls">'
-        . '<p class="ms-usage-note">* Numbers based on the Usage Month. Week usage is average from that month. Revenue Year shows contracted revenue for the 12 months starting with the selected month.</p>';
-    $output .= '<label>Usage month <select class="ms-usage-month" data-ms-ajax-url="' . esc_url(admin_url('admin-ajax.php'))
+        . '<p class="ms-usage-note">* Numbers based on the Usage Month. Week usage is average from that month.</p>';
+    $output .= '<div class="ms-pace-options">'
+        . '<label><input type="checkbox" class="ms-committed-only"' . checked($committed_only, true, false)
+        . '> Committed only</label>'
+        . '<label>Usage month <select class="ms-usage-month" data-ms-ajax-url="' . esc_url(admin_url('admin-ajax.php'))
         . '" data-ms-nonce="' . esc_attr(wp_create_nonce('asms_usage_rate')) . '">';
     foreach ($months as $month => $offset) {
         $output .= '<option value="' . esc_attr($month) . '"' . ($month === $usage_month ? ' selected' : '') . '>'
             . esc_html($month) . '</option>';
     }
-    return $output . '</select></label><span class="ms-usage-status" role="status"></span></div></div></section>';
+    return $output . '</select></label></div><span class="ms-usage-status" role="status"></span></div></div></section>';
 }
 
 /**
