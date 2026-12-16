@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.35 - 2026-12-16
+
+- Keep Plan vs Actual month columns at the 12-month report width and align the chart beneath them for shorter agreements.
+
 ## 1.9.34 - 2026-12-16
 
 - Search for related users by name or email domain and add multiple selections at once.

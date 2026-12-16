@@ -1,4 +1,4 @@
 {
-  "version": "1.9.34",
-  "body": "Search by name or email and add multiple related users at once."
+  "version": "1.9.35",
+  "body": "Keeps Plan vs Actual month columns the same width across agreement durations."
 }

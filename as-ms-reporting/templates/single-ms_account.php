@@ -311,6 +311,9 @@ $account_finance = asms_get_account_card_data($id, $data);
 
 <h2 class="ms-section-title">Plan vs Actual</h2>
 
+<div class="ms-plan-scroll">
+<div class="ms-plan-grid" style="--ms-plan-months: <?php echo esc_attr($duration); ?>">
+
 <table class="ms-table">
 <?php ms_table_header($labels); ?>
 
@@ -505,6 +508,8 @@ $account_finance = asms_get_account_card_data($id, $data);
 
 <div class="ms-chart-wrap">
     <canvas id="msChart"></canvas>
+</div>
+</div>
 </div>
 
 <?php
