@@ -1,4 +1,4 @@
 {
-  "version": "1.9.35",
-  "body": "Keeps Plan vs Actual month columns the same width across agreement durations."
+  "version": "1.9.36",
+  "body": "Uses the selected Usage Month and agreement terms for revenue pace."
 }

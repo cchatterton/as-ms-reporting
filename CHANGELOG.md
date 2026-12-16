@@ -2,6 +2,10 @@
 
 All notable changes to AS Managed Services Reporting are recorded here.
 
+## 1.9.36 - 2026-12-16
+
+- Update revenue pace with Usage Month. Use contracted revenue from open agreements in the selected month for Month and across the 12 months beginning with that month for Year.
+
 ## 1.9.35 - 2026-12-16
 
 - Keep Plan vs Actual month columns at the 12-month report width and align the chart beneath them for shorter agreements.

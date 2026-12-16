@@ -8,8 +8,10 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
 
     const usageMonth = portfolio.querySelector('.ms-usage-month');
     const usageRow = portfolio.querySelector('[data-ms-usage-rate]');
-    if (usageMonth && usageRow) {
+    const revenueRow = portfolio.querySelector('[data-ms-revenue-rate]');
+    if (usageMonth && usageRow && revenueRow) {
         const cells = usageRow.querySelectorAll('td');
+        const revenueCells = revenueRow.querySelectorAll('td');
         const usageStatus = portfolio.querySelector('.ms-usage-status');
         let selected = usageMonth.value;
         let pending = null;
@@ -21,7 +23,8 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
             pending = request;
             const month = usageMonth.value;
             usageRow.setAttribute('aria-busy', 'true');
-            usageStatus.textContent = 'Updating usage…';
+            revenueRow.setAttribute('aria-busy', 'true');
+            usageStatus.textContent = 'Updating pace…';
             try {
                 const response = await fetch(usageMonth.dataset.msAjaxUrl, {
                     method: 'POST',
@@ -33,11 +36,15 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
                 if (pending !== request) {
                     return;
                 }
-                if (!response.ok || !result.success || !Array.isArray(result.data.values) || result.data.values.length !== cells.length) {
+                if (!response.ok || !result.success || !Array.isArray(result.data.values) || result.data.values.length !== cells.length
+                    || !Array.isArray(result.data.revenue) || result.data.revenue.length !== revenueCells.length) {
                     throw new Error('Could not load that month. Try again.');
                 }
                 cells.forEach(function (cell, index) {
                     cell.textContent = result.data.values[index];
+                });
+                revenueCells.forEach(function (cell, index) {
+                    cell.textContent = result.data.revenue[index];
                 });
                 selected = month;
                 usageStatus.textContent = '';
@@ -53,6 +60,7 @@ document.querySelectorAll('.ms-related-accounts').forEach(function (portfolio) {
                 if (pending === request) {
                     pending = null;
                     usageRow.removeAttribute('aria-busy');
+                    revenueRow.removeAttribute('aria-busy');
                 }
             }
         });

@@ -157,9 +157,9 @@ function ms_related_accounts_shortcode() {
         foreach (asms_portfolio_accounts() as $account) {
             $portfolio[] = ['data' => $card_data_by_id[$account->ID] ?? asms_get_account_card_data($account->ID)];
         }
-        $summary = asms_get_accounts_summary([$portfolio]);
         $usage_month = isset($_GET['ms_usage_month']) && is_string($_GET['ms_usage_month'])
             ? sanitize_text_field(wp_unslash($_GET['ms_usage_month'])) : '';
+        $summary = asms_get_accounts_summary([$portfolio], $usage_month);
         $output .= '<section class="ms-account-group ms-account-totals-group"><div class="ms-analytics-grid">';
         $output .= asms_render_accounts_total_card($summary);
         $output .= asms_render_accounts_pace_card($summary, $usage_month);
@@ -257,13 +257,17 @@ function asms_account_is_open($data) {
     return ($data['guidance'] ?? '') !== 'Closed';
 }
 
-function asms_get_accounts_summary($grouped_accounts) {
+function asms_get_accounts_summary($grouped_accounts, $usage_month = '') {
+    $usage_months = asms_completed_usage_months();
+    $usage_month = isset($usage_months[$usage_month]) ? $usage_month : array_key_first($usage_months);
+    $period_start = new DateTimeImmutable($usage_month . '-01', wp_timezone());
     $summary = [
         'current_tcv'       => 0,
         'actual_to_date'    => 0,
         'remaining_balance' => 0,
         'suggested_pace'    => 0,
-        'monthly_run_rate' => 0.0,
+        'monthly_run_rate'  => 0.0,
+        'annual_revenue'    => 0.0,
         'open_count'       => 0,
         'months_delivered'  => array_fill(0, 13, 0),
         'month_actuals'     => array_fill(-12, 12, null),
@@ -303,7 +307,17 @@ function asms_get_accounts_summary($grouped_accounts) {
             }
             $months_delivered = asms_account_agreement_age($data);
             $summary['current_tcv'] += (float) $data['current_tcv'];
-            $summary['monthly_run_rate'] += (float) $data['current_tcv'] / ($data['agreement_duration'] ?? 12);
+            $start = new DateTimeImmutable(($data['start_month'] ?? $usage_month) . '-01', wp_timezone());
+            $duration = $data['agreement_duration'] ?? 12;
+            $offset = 12 * ((int) $period_start->format('Y') - (int) $start->format('Y'))
+                + (int) $period_start->format('n') - (int) $start->format('n');
+            $monthly_revenue = (float) $data['current_tcv'] / $duration;
+            if ($offset >= 0 && $offset < $duration) {
+                $summary['monthly_run_rate'] += $monthly_revenue;
+            }
+            // Count the intersection of the agreement term and the twelve-month forecast.
+            $committed_months = max(0, min($duration, $offset + 12) - max(0, $offset));
+            $summary['annual_revenue'] += $monthly_revenue * $committed_months;
             $summary['actual_to_date'] += (float) $data['actual_to_date'];
             $summary['remaining_balance'] += (float) $data['remaining_balance'];
             $summary['open_count']++;
@@ -419,21 +433,28 @@ add_action('wp_ajax_asms_usage_rate', static function () {
     if (!isset($months[$month])) {
         wp_send_json_error(['message' => 'Choose a completed usage month.'], 400);
     }
-    $monthly = null;
+    $portfolio = [];
     foreach (asms_portfolio_accounts() as $account) {
-        $data = asms_get_account_card_data($account->ID);
-        if (isset($data['monthly_actuals_by_month'][$month])) {
-            $monthly = ($monthly ?? 0.0) + (float) $data['monthly_actuals_by_month'][$month];
-        }
+        $portfolio[] = ['data' => asms_get_account_card_data($account->ID)];
     }
-    wp_send_json_success(['values' => asms_usage_rate_display($monthly)]);
+    $summary = asms_get_accounts_summary([$portfolio], $month);
+    wp_send_json_success([
+        'values' => asms_usage_rate_display($summary['month_actuals'][$months[$month]]),
+        'revenue' => asms_revenue_rate_display($summary),
+    ]);
 });
+
+function asms_revenue_rate_display($summary) {
+    $values = asms_usage_rate_display($summary['monthly_run_rate']);
+    $values[2] = asms_card_money($summary['annual_revenue']);
+    return $values;
+}
 
 function asms_render_accounts_pace_card($summary, $usage_month = '') {
     $months = asms_completed_usage_months();
     $usage_month = isset($months[$usage_month]) ? $usage_month : array_key_first($months);
     $rows = [
-        'Revenue Run Rate' => asms_usage_rate_display($summary['monthly_run_rate']),
+        'Revenue Run Rate' => asms_revenue_rate_display($summary),
         'Usage Run Rate' => asms_usage_rate_display($summary['month_actuals'][$months[$usage_month]]),
         'Suggested Delivery Pace' => asms_usage_rate_display($summary['suggested_pace']),
     ];
@@ -444,7 +465,8 @@ function asms_render_accounts_pace_card($summary, $usage_month = '') {
         . '</tr></thead><tbody>';
     foreach ($rows as $label => $values) {
         $is_usage = $label === 'Usage Run Rate';
-        $output .= '<tr' . ($is_usage ? ' data-ms-usage-rate' : '') . '><th scope="row">'
+        $attribute = $is_usage ? ' data-ms-usage-rate' : ($label === 'Revenue Run Rate' ? ' data-ms-revenue-rate' : '');
+        $output .= '<tr' . $attribute . '><th scope="row">'
             . esc_html($label . ($is_usage ? '*' : '')) . '</th>';
         foreach ($values as $value) {
             $output .= '<td>' . esc_html($value) . '</td>';
@@ -452,7 +474,7 @@ function asms_render_accounts_pace_card($summary, $usage_month = '') {
         $output .= '</tr>';
     }
     $output .= '</tbody></table></div><div class="ms-pace-controls">'
-        . '<p class="ms-usage-note">* Numbers based on the Usage Month. Week usage is average from that month</p>';
+        . '<p class="ms-usage-note">* Numbers based on the Usage Month. Week usage is average from that month. Revenue Year shows contracted revenue for the 12 months starting with the selected month.</p>';
     $output .= '<label>Usage month <select class="ms-usage-month" data-ms-ajax-url="' . esc_url(admin_url('admin-ajax.php'))
         . '" data-ms-nonce="' . esc_attr(wp_create_nonce('asms_usage_rate')) . '">';
     foreach ($months as $month => $offset) {
@@ -623,6 +645,7 @@ function asms_get_account_card_data($account_id, $data = null) {
     $start = asms_report_start_month($account_id, current_datetime(), $dated_rows);
 
     $duration = asms_agreement_duration($account_id);
+    $start_month = $start->format('Y-m');
     $closing_month = $start->modify('+' . $duration . ' months')->format('Y-m');
     $months = [];
 
@@ -738,6 +761,7 @@ function asms_get_account_card_data($account_id, $data = null) {
         'agreement_status'       => $agreement_status,
         'monthly_plan'           => $plan,
         'agreement_duration'    => $duration,
+        'start_month'           => $start_month,
         'monthly_actuals'        => array_slice($monthly_actuals, 0, $duration),
         'monthly_actuals_by_month' => $monthly_actuals_by_month,
         'monthly_variations_by_month' => $monthly_variations_by_month,
